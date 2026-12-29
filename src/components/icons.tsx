@@ -46,7 +46,13 @@ const paths = {
   ),
   recap: <path d="M5 20v-7M12 20V4M19 20v-11" />,
   barcode: <path d="M4 6v12M7.5 6v12M10.5 6v12M14 6v12M16.5 6v12M20 6v12" />,
-  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
+  more: (
+    <g fill="currentColor">
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </g>
+  ),
   lock: <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />,
   repeat: <path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,

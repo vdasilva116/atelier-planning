@@ -84,7 +84,6 @@ export function ShoppingList({
               <label className="flex cursor-pointer items-center gap-3 py-2.5 text-sm">
                 <input
                   type="checkbox"
-                  className="accent-accent size-5 shrink-0"
                   checked={i.done}
                   disabled={!canEdit}
                   onChange={(e) => toggle(i.id, e.target.checked)}

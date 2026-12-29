@@ -1,11 +1,19 @@
 import { site } from "@/config/site";
 
-/** Le symbole : une arche (la porte de l'atelier) et une braise (la forge). */
+/** Le symbole : une arche (la porte de l'atelier) et un calendrier. Le même dessin que src/app/icon.svg. */
 export function LogoMark({ className = "size-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <path fill="var(--accent)" d="M12 56V30a20 20 0 0 1 40 0v26q0 4-4 4H16q-4 0-4-4Z" />
-      <circle fill="var(--touch)" cx="32" cy="44" r="8" />
+      <path fill="#17785A" d="M12 56V30a20 20 0 0 1 40 0v26q0 4-4 4H16q-4 0-4-4Z" />
+      <rect x="21" y="33" width="22" height="19" rx="3" fill="#FBF7F0" />
+      <path fill="#E3A03A" d="M24 33h16a3 3 0 0 1 3 3v3H21v-3a3 3 0 0 1 3-3Z" />
+      <g fill="#17785A">
+        <circle cx="27" cy="44" r="1.8" />
+        <circle cx="32" cy="44" r="1.8" />
+        <circle cx="37" cy="44" r="1.8" />
+        <circle cx="27" cy="48.5" r="1.8" />
+        <circle cx="32" cy="48.5" r="1.8" />
+      </g>
     </svg>
   );
 }

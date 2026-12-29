@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
-import { Button, chipClass, cx } from "@/components/ui";
+import { Button, chipClass } from "@/components/ui";
 import {
   addDays,
   addMonths,
@@ -14,14 +14,14 @@ import {
   monthOf,
   weekKeys,
 } from "@/lib/dates";
-import { type Occurrence, onDay } from "../occurrences";
+import type { Occurrence } from "../occurrences";
 import type { CalendarInfo } from "../queries";
 import type { AgendaMode } from "../range";
 import { CalendarPanel, MAIN } from "./calendar-panel";
 import { type Draft, EventDetails, EventDialog } from "./event-dialog";
-import { EventList } from "./event-list";
 import { MonthGrid } from "./month-grid";
 import { TimeGrid } from "./time-grid";
+import { WeekStrip } from "./week-strip";
 
 const modes: { value: AgendaMode; label: string }[] = [
   { value: "jour", label: "Jour" },
@@ -74,6 +74,13 @@ export function AgendaView({
 }) {
   const [open, setOpen] = useState<Occurrence | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Jour choisi dans la semaine, sur téléphone. Il suit la date de l'adresse.
+  const [picked, setPicked] = useState(date);
+  const [lastDate, setLastDate] = useState(date);
+  if (date !== lastDate) {
+    setLastDate(date);
+    setPicked(date);
+  }
   const { hidden, toggle } = useHidden();
   // « Agenda principal » se masque séparément pour chaque planner.
   const mainId = slug === "moi" ? MAIN : `${MAIN}-${slug}`;
@@ -97,13 +104,14 @@ export function AgendaView({
         : `${formatKey(week[0], { day: "numeric", month: "short" })} – ${formatKey(week[6], { day: "numeric", month: "short", year: "numeric" })}`;
 
   const create = canEdit ? setDraft : undefined;
-  const newDate = mode !== "jour" && week.includes(today) ? today : date;
+  const newDate = picked !== date ? picked : mode === "mois" && week.includes(today) ? today : date;
   const nextHour = `${String(Math.min(23, Number(now.slice(0, 2)) + 1)).padStart(2, "0")}:00`;
+  const addEvent = () => setDraft({ date: newDate, time: newDate === today ? nextHour : "09:00" });
   const arrow =
     "border-line bg-surface-raised hover:bg-surface-sunken flex size-10 items-center justify-center rounded-md border";
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold first-letter:uppercase max-sm:w-full sm:mr-auto sm:text-3xl">
           {title}
@@ -124,9 +132,7 @@ export function AgendaView({
             type="button"
             className="h-10 max-sm:ml-auto max-sm:px-3"
             aria-label="Ajouter un événement"
-            onClick={() =>
-              setDraft({ date: newDate, time: newDate === today ? nextHour : "09:00" })
-            }
+            onClick={addEvent}
           >
             <Icon name="plus" className="size-4" />
             <span className="max-sm:sr-only">Événement</span>
@@ -134,14 +140,15 @@ export function AgendaView({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Sur téléphone, la liste des agendas passe sous le planning. */}
+      <div className="contents md:flex md:flex-wrap md:items-center md:justify-between md:gap-3">
         <CalendarPanel
           calendars={calendars}
           hidden={hiddenHere}
           onToggle={(id) => toggle(id === MAIN ? mainId : id)}
           isOwner={isOwner}
         />
-        <div className="flex gap-2">
+        <div className="grid grid-cols-3 gap-2 md:flex">
           {modes.map((m) => (
             <Link
               key={m.value}
@@ -188,32 +195,18 @@ export function AgendaView({
               dayHref={dayHref}
             />
           </div>
-          {/* Sept colonnes ne tiennent pas sur un téléphone : une liste par jour. */}
-          <ol className="space-y-5 md:hidden">
-            {week.map((d) => {
-              const list = onDay(visible, d);
-              return (
-                <li key={d}>
-                  <h2 className="mb-2 font-sans text-sm">
-                    <Link
-                      href={dayHref(d)}
-                      className={cx(
-                        "block font-semibold first-letter:uppercase",
-                        d === today && "text-accent",
-                      )}
-                    >
-                      {formatDay(d)}
-                    </Link>
-                  </h2>
-                  {list.length ? (
-                    <EventList day={d} occurrences={list} onOpen={setOpen} />
-                  ) : (
-                    <p className="text-ink-muted text-sm">Rien de prévu</p>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          {/* Sept colonnes ne tiennent pas sur un téléphone. */}
+          <div className="md:hidden">
+            <WeekStrip
+              days={week}
+              day={picked}
+              today={today}
+              occurrences={visible}
+              onPick={setPicked}
+              onOpen={setOpen}
+              onAdd={canEdit ? addEvent : undefined}
+            />
+          </div>
         </>
       )}
 

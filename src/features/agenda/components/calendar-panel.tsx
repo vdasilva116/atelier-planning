@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type CSSProperties, type FormEvent, useState } from "react";
 import { Icon } from "@/components/icons";
 import { ConfirmButton, Modal } from "@/components/modal";
 import { Button, CheckRow, Chip, ErrorText, Field, Input } from "@/components/ui";
@@ -29,7 +29,7 @@ export function CalendarPanel({
     ...calendars.map((c) => ({ id: c.id, name: c.name, color: c.color, info: c })),
   ];
   return (
-    <section aria-label="Agendas">
+    <section aria-label="Agendas" className="max-md:order-last">
       <ul className="flex flex-wrap items-center gap-2">
         {rows.map((c) => (
           <li
@@ -39,8 +39,12 @@ export function CalendarPanel({
             <label className="flex h-full cursor-pointer items-center gap-2 px-3">
               <input
                 type="checkbox"
-                className="size-4"
-                style={{ accentColor: colorVar(c.color) }}
+                style={
+                  {
+                    "--check": colorVar(c.color),
+                    "--check-ink": "var(--surface-raised)",
+                  } as CSSProperties
+                }
                 checked={!hidden.has(c.id)}
                 onChange={() => onToggle(c.id)}
               />

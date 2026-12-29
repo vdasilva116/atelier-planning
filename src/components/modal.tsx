@@ -16,12 +16,17 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal();
+    const dialog = ref.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    // Sinon le navigateur sélectionne la croix et l'entoure dès l'ouverture.
+    dialog.focus();
   }, []);
 
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       aria-label={title}
       onCancel={(e) => {
         // « cancel » remonte aussi depuis un champ fichier : on ne ferme que pour Échap.
@@ -32,7 +37,7 @@ export function Modal({
       onPointerDown={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="bg-surface text-ink border-line m-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-lg border p-0 backdrop:bg-black/40 max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none"
+      className="bg-surface text-ink border-line m-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-lg border p-0 outline-none backdrop:bg-black/40 max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none"
     >
       <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
         <div className="mb-5 flex items-center justify-between gap-4">

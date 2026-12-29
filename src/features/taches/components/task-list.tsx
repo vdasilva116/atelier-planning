@@ -52,7 +52,6 @@ export function TaskList({
         disabled={!canEdit}
         onChange={(e) => toggle(t.id, e.target.checked)}
         aria-label={t.title}
-        className="accent-accent mt-0.5 size-5 shrink-0"
       />
       <button
         type="button"
@@ -166,7 +165,7 @@ function QuickAdd({
       </div>
       {!compact && isOwner && (
         <label className="text-ink-muted flex w-fit cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" name="isPrivate" className="accent-accent size-4" />
+          <input type="checkbox" name="isPrivate" />
           Tâche privée, visible seulement par moi
         </label>
       )}

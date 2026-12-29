@@ -132,7 +132,7 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
   return (
     <select
       className={cx(
-        "border-line bg-surface-raised h-11 w-full rounded-md border px-3 text-base outline-none sm:text-sm",
+        "border-line bg-surface-raised h-11 w-full rounded-md border pr-9 pl-4 text-base outline-none sm:text-sm",
         "focus:border-accent focus:ring-accent-soft focus:ring-4 disabled:opacity-60",
         className,
       )}
@@ -179,7 +179,7 @@ export function CheckRow({
         <span className="block text-sm font-semibold">{label}</span>
         {hint && <span className="text-ink-muted block text-xs">{hint}</span>}
       </span>
-      <input type="checkbox" className="accent-accent size-5 shrink-0" {...props} />
+      <input type="checkbox" {...props} />
     </label>
   );
 }

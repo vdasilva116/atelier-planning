@@ -93,7 +93,6 @@ function GoalRow({
                 return checkYearGoal(slug, g.id, done);
               });
             }}
-            className="accent-accent size-5 shrink-0"
           />
         )}
         <button
