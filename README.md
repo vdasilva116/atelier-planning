@@ -1,49 +1,94 @@
-# Web Starter
+# atelier vds planning
 
-Mon socle pour démarrer n'importe quel projet web : authentification, base de données, tests et déploiement automatique sur mon nom de domaine.
+Un planner complet pour chacun, à partager avec ses proches : on sait où en est l'autre sans avoir à lui demander.
 
-| Rôle             | Outil                                   | Pourquoi                                                                                |
-| ---------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| Framework        | **Next.js 16** (App Router, TypeScript) | Front + back dans le même projet, server actions, rendu rapide                          |
-| Style            | **Tailwind CSS 4**                      | Rapide à écrire, thème en 8 variables dans `globals.css`                                |
-| Base de données  | **Neon** (PostgreSQL serverless)        | Gratuit, ne se met jamais en pause définitive : se réveille en quelques centaines de ms |
-| ORM              | **Drizzle**                             | Schéma en TypeScript, migrations SQL versionnées                                        |
-| Authentification | **Better Auth**                         | Email/mot de passe + GitHub, sessions en base, sans service payant                      |
-| Hébergement      | **Vercel** (plan Hobby gratuit)         | Fait tourner le serveur Next.js, HTTPS et domaine perso inclus                          |
-| CI/CD            | **GitHub Actions**                      | Tests, migrations et déploiement à chaque push                                          |
-| Tests            | **Vitest**                              | Tests unitaires rapides                                                                 |
+**Adresse prévue :** https://planning.ateliervds.fr
 
-> **Pourquoi pas GitHub Pages ?** Pages n'héberge que des fichiers statiques : impossible d'y faire tourner l'authentification ou une base. Le code vit sur GitHub, la pipeline tourne sur GitHub, et Vercel exécute le site.
+## Ce que fait l'app
 
----
+- **Aujourd'hui** : ma journée (agenda, tâches, repas, sport, budget), et celle des personnes qui partagent leur planner avec moi (« Cours jusqu'à 17:00 », « Libre jusqu'à 14:00 »).
+- **Agenda** : vues jour, semaine et mois, événements répétés. On ajoute des agendas comme dans Google Agenda :
+  - **lien iCal** : mis à jour à l'ouverture du planner, au plus une fois par heure ;
+  - **fichier `.ics`** : à réimporter quand il change ;
+  - **agenda vide**, à remplir dans l'app.
+- **Tâches** : pense-bête avec date facultative. Un invité en modification peut m'en laisser une.
+- **Menus** : midi et soir, plats favoris avec ingrédients, liste de courses remplie depuis les menus.
+- **Budget** : revenus, dépenses, lignes fixes mensuelles, plafond par catégorie, comptes joints.
+- **Sport** : séances et objectif par semaine.
+- **Eau** : verre à remplir sur l'accueil, objectif réglable.
+- **Objectifs** de l'année : case à cocher ou nombre à atteindre.
+- **Animaux** : réserves (croquettes, pâtée, litière…) avec les jours restants et un bouton vers la liste de courses, soins répétés (vaccin, vermifuge…). Ce qui presse s'affiche sur l'accueil.
+- **Bibliothèque** : livres en cours, à lire, souhaités et lus (note, date de fin). On scanne le code-barres, ou on cherche un titre français dans le [catalogue de la BnF](https://catalogue.bnf.fr). Couvertures (et livres absents de la BnF) via [Open Library](https://openlibrary.org), puis la BnF. Les deux sont gratuits et sans clé.
+- **Films et séries** : à voir, en cours (saison et épisode) et vus, avec note en demi-étoiles, coup de cœur, avis et journal par mois. Titres et affiches en français via [TMDB](https://www.themoviedb.org) (clé gratuite, à mettre dans `TMDB_KEY`).
+- **Cadeaux** : listes à envoyer par lien. Les proches réservent sans compte.
+- **Récap** : chiffres du mois comparés au précédent, et tableau de l'année.
+- **Installable sur iPhone** : Safari → Partager → **Sur l'écran d'accueil**.
 
-## Démarrer en local (5 min)
+## Qui voit quoi
 
-Prérequis : Node 22+, Docker.
+- Un planner est **privé par défaut**. On invite par un lien (page **Partage**), valable 7 jours et une seule fois.
+- **Lecture** : voir sans modifier. **Modification** : ajouter, modifier, supprimer.
+- Le partage va dans un sens : chacun invite l'autre. La personne qui accepte peut partager en retour au même moment.
+- **Privé** : un événement (ou un agenda entier) devient « Occupé » chez les autres. Une tâche, une séance, une dépense ou un objectif privé est invisible, et absent des totaux. Les menus, les courses, l'eau, les animaux, les livres, les films et les listes de cadeaux n'ont pas cette option.
+- **Compte joint** : seuls ses titulaires le voient, et ils peuvent tous le modifier, quel que soit leur rôle sur le planner.
+- **Liste de cadeaux partagée** : toute personne qui a le lien voit la liste et peut réserver. Les réservations ne sont jamais envoyées au propriétaire connecté. Il peut couper le lien.
+- Seul le propriétaire gère ses agendas importés. Le lien iCal ne quitte jamais le serveur.
+
+## Démarrer en local
+
+Prérequis : Node 22+ et Docker.
 
 ```bash
 npm install
 cp .env.example .env.local
 cp .env.example .env            # lu par drizzle-kit
-openssl rand -base64 32         # colle le résultat dans BETTER_AUTH_SECRET (les 2 fichiers)
+openssl rand -base64 32         # colle le résultat dans BETTER_AUTH_SECRET (dans les 2 fichiers)
 
-npm run db:up                   # Postgres local dans Docker
+npm run db:up                   # Postgres local dans Docker (port 5433)
 npm run db:migrate              # crée les tables
 npm run dev                     # http://localhost:3000
 ```
 
-Crée un compte sur `/inscription`, tu arrives sur le tableau de bord avec ton profil modifiable (l'exemple complet).
+Crée un compte sur `/inscription` : tu arrives directement sur ton planner.
+
+> Pour tester sur ton téléphone en local : `npm run dev -- -H 0.0.0.0`, puis ouvre `http://<ip-de-ton-mac>:3000` (même Wi-Fi).
 
 ### Commandes utiles
 
-| Commande              | Effet                                                 |
-| --------------------- | ----------------------------------------------------- |
-| `npm run dev`         | Serveur de dev                                        |
-| `npm run check`       | Lint + types + tests (comme la CI)                    |
-| `npm run db:generate` | Crée une migration après avoir modifié un `schema.ts` |
-| `npm run db:migrate`  | Applique les migrations                               |
-| `npm run db:studio`   | Interface web pour voir/éditer la base                |
-| `npm run format`      | Formate tout le code                                  |
+| Commande              | Effet                                                   |
+| --------------------- | ------------------------------------------------------- |
+| `npm run dev`         | Serveur de développement                                |
+| `npm run check`       | Lint + types + tests                                    |
+| `npm run format`      | Formate tout le code (la CI refuse un code mal formaté) |
+| `npm run db:generate` | Crée une migration après avoir modifié un `schema.ts`   |
+| `npm run db:migrate`  | Applique les migrations                                 |
+| `npm run db:studio`   | Interface web pour voir et modifier la base             |
+
+Avant chaque push : `npm run format && npm run check`.
+
+## Comment c'est construit
+
+Même socle que les autres projets de l'atelier : Next.js 16, Tailwind CSS 4, Neon + Drizzle, Better Auth, Vercel, GitHub Actions, Vitest. S'y ajoute **ical.js** pour lire les agendas.
+
+```
+src/
+├─ app/(app)/
+│  ├─ planner/[planner]/      # « moi » ou l'id de la personne chez qui on est
+│  ├─ partage/                # invitations et rôles
+│  ├─ invitation/[token]/     # accepter une invitation
+│  └─ tableau-de-bord/        # profil
+├─ app/liste/[token]/         # liste de cadeaux publique, sans compte
+├─ features/
+│  ├─ planner/access.ts       # ⭐ qui voit et modifie quoi
+│  ├─ agenda/                 # occurrences.ts (répétitions, mise en page), ics.ts, sync.ts
+│  ├─ budget/access.ts        # droits des comptes joints
+│  └─ aujourdhui/ taches/ menus/ sport/ eau/
+│     objectifs/ animaux/ livres/ films/ cadeaux/ recap/ profil/
+├─ components/                # UI partagée
+└─ lib/dates.ts               # tout est à l'heure de Paris
+```
+
+Pour ajouter une rubrique, copie `src/features/taches/`. Toute lecture passe par `getPlanner()`, avec `visibleTo()` pour cacher le privé ; toute écriture passe par `editPlanner()`, qui vérifie les droits et valide les données.
 
 ---
 
@@ -71,6 +116,7 @@ Crée un compte sur `/inscription`, tu arrives sur le tableau de bord avec ton p
    | `DATABASE_URL`       | URL poolée Neon           | _(injectée par la pipeline)_ |
    | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` | une autre clé                |
    | `BETTER_AUTH_URL`    | `https://ton-domaine.fr`  | _(vide)_                     |
+   | `TMDB_KEY`           | clé TMDB (films)          | la même                      |
 
 3. **Settings → Deployment Protection → Protection Bypass for Automation** : génère un secret (pour que la pipeline puisse tester les previews).
 4. En local : `npx vercel link`, puis ouvre `.vercel/project.json` pour récupérer `orgId` et `projectId`.
@@ -119,30 +165,3 @@ PR fermée    ─► suppression de la branche Neon
 `verify` = format, lint, types, tests, migrations sur une base vide, vérif que les migrations sont commitées, build. Si une étape échoue, rien n'est déployé.
 
 Chaque PR a donc **son site et sa base à elle**, copie de la prod : tu peux tester une migration sans risque.
-
----
-
-## Ajouter une fonctionnalité
-
-Voir [`docs/ajouter-une-fonctionnalite.md`](docs/ajouter-une-fonctionnalite.md). En bref, copie `src/features/profil/`.
-
-```
-src/
-├─ app/                     # Routes (une page = un dossier)
-│  ├─ (auth)/               # connexion, inscription
-│  ├─ (app)/                # pages privées : tableau-de-bord…
-│  └─ api/                  # auth + health
-├─ features/                # ⭐ une fonctionnalité = un dossier
-│  ├─ registry.ts           # cartes affichées sur le tableau de bord
-│  └─ profil/               # schema · queries · actions · validation · components
-├─ components/              # UI partagée
-├─ config/site.ts           # nom et description du site
-├─ lib/                     # auth, base, session, env
-└─ proxy.ts                 # redirige les visiteurs non connectés
-```
-
-## Bon à savoir sur le gratuit
-
-- **Neon Free** : 100 projets, 1 Go de stockage par projet. La base s'endort après 5 min sans requête et se réveille toute seule à la suivante (première requête un peu plus lente). Rien n'est jamais supprimé pour inactivité.
-- **Vercel Hobby** : gratuit pour un usage **personnel, non commercial**. Pour un projet qui rapporte de l'argent, passe en Pro ou déménage (le code est portable : c'est du Next.js standard).
-- **Domotique** : un site sur Vercel ne voit pas ton réseau local. Pour piloter Home Assistant, expose son API de façon sécurisée (Nabu Casa ou Cloudflare Tunnel) et appelle-la depuis une server action avec un token stocké en variable d'environnement.

@@ -19,6 +19,14 @@
   --touch: #7da682; /* sauge : touche décorative uniquement */
   --danger: #b0432c; /* erreurs, suppression */
   --shadow-soft: 0 1px 2px rgb(35 48 51 / 0.05), 0 6px 20px rgb(35 48 51 / 0.06);
+
+  /* Couleurs d'agenda : propres au planning, dans les tons de la charte */
+  --cal-canard: #3d6e7d;
+  --cal-sauge: #7da682;
+  --cal-terre: #c0694d;
+  --cal-ocre: #c99a3f;
+  --cal-prune: #87608a;
+  --cal-ardoise: #7b898b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,6 +43,13 @@
     --touch: #efeae0;
     --danger: #f08a70;
     --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
+
+    --cal-canard: #6fa9ba;
+    --cal-sauge: #8fbd95;
+    --cal-terre: #de8a6e;
+    --cal-ocre: #dcb360;
+    --cal-prune: #b48bb7;
+    --cal-ardoise: #9aa8aa;
   }
 }
 
@@ -82,4 +97,11 @@ h2,
 
 ::selection {
   background: var(--accent-soft);
+}
+
+/* Événement d'agenda : fond léger de sa couleur, le texte reste à l'encre pour être lisible.
+   La couleur est donnée par --tint sur l'élément. */
+.event-tint {
+  background: color-mix(in oklab, var(--tint) 20%, var(--surface-raised));
+  border-left: 3px solid var(--tint);
 }

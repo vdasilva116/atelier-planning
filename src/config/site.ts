@@ -5,8 +5,11 @@
  */
 export const site = {
   brand: "atelier vds",
-  product: "",
-  description: "Des petits outils faits maison, pour la maison.",
+  product: "planning",
+  description:
+    "Ton planner complet : agenda, tâches, menus, budget et sport, à partager avec tes proches.",
+  /** Adresse publique du site, sans slash final (SEO, manifeste, sitemap). */
+  url: "https://planning.ateliervds.fr",
 };
 
 export const siteTitle = site.product ? `${site.brand} ${site.product}` : site.brand;

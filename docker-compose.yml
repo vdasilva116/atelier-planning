@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: app
     ports:
-      - "5432:5432"
+      - "5433:5432" # 5433 : le 5432 est déjà pris par les fléchettes
     volumes:
       - pgdata:/var/lib/postgresql/data
 

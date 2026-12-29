@@ -17,6 +17,8 @@ const schema = z.object({
   BETTER_AUTH_URL: optional(z.string().url()),
   GITHUB_CLIENT_ID: optional(z.string()),
   GITHUB_CLIENT_SECRET: optional(z.string()),
+  /** Recherche de films et séries. Sans elle, on remplit les fiches à la main. */
+  TMDB_KEY: optional(z.string().trim()),
 });
 
 // Pendant `next build` (CI, Vercel), les secrets ne sont pas toujours disponibles.

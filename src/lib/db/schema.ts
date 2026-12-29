@@ -5,3 +5,15 @@
  */
 export * from "./auth-schema";
 export * from "@/features/profil/schema";
+export * from "@/features/planner/schema";
+export * from "@/features/agenda/schema";
+export * from "@/features/taches/schema";
+export * from "@/features/menus/schema";
+export * from "@/features/budget/schema";
+export * from "@/features/sport/schema";
+export * from "@/features/eau/schema";
+export * from "@/features/livres/schema";
+export * from "@/features/cadeaux/schema";
+export * from "@/features/objectifs/schema";
+export * from "@/features/animaux/schema";
+export * from "@/features/films/schema";

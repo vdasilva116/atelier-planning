@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -23,8 +23,20 @@ const figtree = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(site.url),
   title: { default: siteTitle, template: `%s · ${siteTitle}` },
   description: site.description,
+  // Ajout à l'écran d'accueil de l'iPhone : s'ouvre en plein écran, comme une app.
+  appleWebApp: { capable: true, title: site.product || site.brand, statusBarStyle: "default" },
+};
+
+// Couleur de la barre du navigateur, assortie au fond clair ou sombre.
+export const viewport: Viewport = {
+  viewportFit: "cover", // la barre du bas descend sous l'indicateur de l'iPhone
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbf9f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#233033" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -32,8 +44,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="fr" className={`${fraunces.variable} ${figtree.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <header className="border-line border-b">
-          <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-            <Link href="/" aria-label={siteTitle}>
+          <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
+            <Link href="/" aria-label={siteTitle} className="shrink-0">
               <Logo />
             </Link>
             {/* La session est lue à la requête : on l'isole dans un Suspense
@@ -43,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </nav>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-10">{children}</main>
       </body>
     </html>
   );

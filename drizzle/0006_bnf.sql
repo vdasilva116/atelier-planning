@@ -1,0 +1,1 @@
+ALTER TABLE "book" ADD COLUMN "bnf_id" text;

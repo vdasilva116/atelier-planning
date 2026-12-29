@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
-import { features } from "@/features/registry";
 import { getMyProfile } from "@/features/profil/queries";
 import { ProfileForm } from "@/features/profil/components/profile-form";
 import { ProfileSummary } from "@/features/profil/components/profile-summary";
 import { Card } from "@/components/ui";
+import { SignOutButton } from "@/components/sign-out-button";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -20,21 +19,10 @@ export default function Page() {
         <Profile />
       </Suspense>
 
-      {features.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold">Mes outils</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f) => (
-              <Link key={f.href} href={f.href}>
-                <Card className="hover:border-accent h-full transition">
-                  <h3 className="text-lg font-semibold">{f.title}</h3>
-                  <p className="text-ink-muted mt-1 text-sm">{f.description}</p>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* L'en-tête n'a pas la place sur téléphone : la déconnexion est ici. */}
+      <div className="border-line bg-surface-raised flex h-12 items-center justify-center rounded-md border font-semibold sm:hidden">
+        <SignOutButton />
+      </div>
     </div>
   );
 }
@@ -48,7 +36,7 @@ async function Profile() {
   const profile = await getMyProfile();
   if (!profile) return null;
   return (
-    <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
       <Card className="h-fit">
         <ProfileSummary profile={profile} />
       </Card>
