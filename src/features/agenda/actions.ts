@@ -2,9 +2,11 @@
 
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
+import { matches } from "@/lib/search";
 import type { ActionResult } from "@/lib/use-action";
 import { db } from "@/lib/db";
-import { dateKey, id } from "@/lib/validation";
+import { addDays, todayKey } from "@/lib/dates";
+import { dateKey, id, requiredText } from "@/lib/validation";
 import {
   editPlanner,
   findPlanner,
@@ -13,6 +15,8 @@ import {
   visibleTo,
 } from "@/features/planner/access";
 import { normalizeCalendarUrl } from "./net-guard";
+import { type Occurrence, sortOccurrences } from "./occurrences";
+import { getOccurrences, getPeopleOccurrences } from "./queries";
 import { calendar, event } from "./schema";
 import { readIcs, replaceImported, syncCalendar } from "./sync";
 import { calendarInput, eventInput } from "./validation";
@@ -199,4 +203,60 @@ export async function syncStale(slug: string): Promise<void> {
   if (rows.length === 0) return;
   await Promise.all(rows.map(syncCalendar));
   refreshPlanner();
+}
+
+export type FoundEvent = {
+  key: string;
+  date: string;
+  time: string | null;
+  title: string;
+  person?: string;
+  location: string | null;
+};
+const MAX_FOUND = 30;
+
+/** Cherche par titre ou lieu, de six mois en arrière à un an en avant. */
+export async function searchEvents(
+  slug: string,
+  query: string,
+): Promise<ActionResult & { found?: { coming: FoundEvent[]; past: FoundEvent[] } }> {
+  const planner = await findPlanner(String(slug));
+  if (!planner) return { error: "Planner introuvable" };
+  const parsed = requiredText(100, "Écris ce que tu cherches").safeParse(query);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const today = todayKey();
+  const from = addDays(today, -180);
+  const to = addDays(today, 365);
+  const [own, theirs] = await Promise.all([
+    getOccurrences(planner, from, to),
+    planner.isOwner ? getPeopleOccurrences(from, to) : [],
+  ]);
+  const list = sortOccurrences([...own, ...theirs]).filter(
+    (o) => !o.busy && matches(parsed.data, o.title, o.location, o.person),
+  );
+  // Un événement répété n'apparaît qu'une fois : sa prochaine date, ou sa dernière.
+  const seen = new Set<string>();
+  const once = (o: Occurrence) => {
+    const key = o.series && o.series.recurrence !== "none" ? o.series.id : o.key;
+    return !seen.has(key) && Boolean(seen.add(key));
+  };
+  const pick = (o: Occurrence): FoundEvent => ({
+    key: o.key,
+    date: o.startDate,
+    time: o.startTime,
+    title: o.title,
+    person: o.person,
+    location: o.location,
+  });
+  const coming = list.filter((o) => o.endDate >= today && once(o));
+  const past = list
+    .filter((o) => o.endDate < today)
+    .reverse()
+    .filter(once);
+  return {
+    found: {
+      coming: coming.slice(0, MAX_FOUND).map(pick),
+      past: past.slice(0, MAX_FOUND).map(pick),
+    },
+  };
 }

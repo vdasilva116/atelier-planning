@@ -15,13 +15,14 @@ import {
   weekKeys,
 } from "@/lib/dates";
 import type { Occurrence } from "../occurrences";
-import type { CalendarInfo } from "../queries";
+import type { CalendarInfo, Person } from "../queries";
 import type { AgendaMode } from "../range";
 import { CalendarPanel, MAIN } from "./calendar-panel";
 import { type Draft, EventDetails, EventDialog } from "./event-dialog";
+import { EventSearch } from "./event-search";
 import { MonthGrid } from "./month-grid";
 import { TimeGrid } from "./time-grid";
-import { WeekStrip } from "./week-strip";
+import { WeekGrid } from "./week-grid";
 
 const modes: { value: AgendaMode; label: string }[] = [
   { value: "jour", label: "Jour" },
@@ -59,6 +60,7 @@ export function AgendaView({
   now,
   occurrences,
   calendars,
+  people,
   canEdit,
   isOwner,
 }: {
@@ -69,25 +71,21 @@ export function AgendaView({
   now: string;
   occurrences: Occurrence[];
   calendars: CalendarInfo[];
+  people: Person[];
   canEdit: boolean;
   isOwner: boolean;
 }) {
   const [open, setOpen] = useState<Occurrence | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  // Jour choisi dans la semaine, sur téléphone. Il suit la date de l'adresse.
-  const [picked, setPicked] = useState(date);
-  const [lastDate, setLastDate] = useState(date);
-  if (date !== lastDate) {
-    setLastDate(date);
-    setPicked(date);
-  }
   const { hidden, toggle } = useHidden();
   // « Agenda principal » se masque séparément pour chaque planner.
   const mainId = slug === "moi" ? MAIN : `${MAIN}-${slug}`;
   const hiddenHere = new Set(hidden);
   hiddenHere.delete(MAIN);
   if (hidden.has(mainId)) hiddenHere.add(MAIN);
-  const visible = occurrences.filter((o) => o.busy || !hiddenHere.has(o.calendarId ?? MAIN));
+  const visible = occurrences.filter(
+    (o) => (o.busy && !o.person) || !hiddenHere.has(o.calendarId ?? MAIN),
+  );
 
   const href = (m: AgendaMode, d: string) => `/planner/${slug}/agenda?vue=${m}&date=${d}`;
   const dayHref = (d: string) => href("jour", d);
@@ -104,7 +102,7 @@ export function AgendaView({
         : `${formatKey(week[0], { day: "numeric", month: "short" })} – ${formatKey(week[6], { day: "numeric", month: "short", year: "numeric" })}`;
 
   const create = canEdit ? setDraft : undefined;
-  const newDate = picked !== date ? picked : mode === "mois" && week.includes(today) ? today : date;
+  const newDate = mode !== "jour" && week.includes(today) ? today : date;
   const nextHour = `${String(Math.min(23, Number(now.slice(0, 2)) + 1)).padStart(2, "0")}:00`;
   const addEvent = () => setDraft({ date: newDate, time: newDate === today ? nextHour : "09:00" });
   const arrow =
@@ -127,10 +125,11 @@ export function AgendaView({
             <Icon name="right" />
           </Link>
         </div>
+        <EventSearch slug={slug} dayHref={dayHref} className={`${arrow} max-sm:ml-auto`} />
         {canEdit && (
           <Button
             type="button"
-            className="h-10 max-sm:ml-auto max-sm:px-3"
+            className="h-10 max-sm:px-3"
             aria-label="Ajouter un événement"
             onClick={addEvent}
           >
@@ -144,6 +143,7 @@ export function AgendaView({
       <div className="contents md:flex md:flex-wrap md:items-center md:justify-between md:gap-3">
         <CalendarPanel
           calendars={calendars}
+          people={people}
           hidden={hiddenHere}
           onToggle={(id) => toggle(id === MAIN ? mainId : id)}
           isOwner={isOwner}
@@ -195,16 +195,15 @@ export function AgendaView({
               dayHref={dayHref}
             />
           </div>
-          {/* Sept colonnes ne tiennent pas sur un téléphone. */}
           <div className="md:hidden">
-            <WeekStrip
+            <WeekGrid
               days={week}
-              day={picked}
               today={today}
+              now={now}
               occurrences={visible}
-              onPick={setPicked}
               onOpen={setOpen}
-              onAdd={canEdit ? addEvent : undefined}
+              onCreate={create}
+              dayHref={dayHref}
             />
           </div>
         </>
@@ -226,7 +225,11 @@ export function AgendaView({
       {open && !(open.series && canEdit) && (
         <EventDetails
           occurrence={open}
-          calendarName={calendars.find((c) => c.id === open.calendarId)?.name ?? "Agenda principal"}
+          calendarName={
+            open.person
+              ? `Chez ${open.person}`
+              : (calendars.find((c) => c.id === open.calendarId)?.name ?? "Agenda principal")
+          }
           onClose={() => setOpen(null)}
         />
       )}

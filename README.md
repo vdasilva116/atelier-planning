@@ -11,15 +11,20 @@ Un planner complet pour chacun, à partager avec ses proches : on sait où en es
   - **lien iCal** : mis à jour à l'ouverture du planner, au plus une fois par heure ;
   - **fichier `.ics`** : à réimporter quand il change ;
   - **agenda vide**, à remplir dans l'app.
+
+  L'agenda des proches qui partagent leur planner avec moi s'affiche aussi dans le mien (une couleur par personne, à masquer d'un clic), et on peut chercher un événement.
+
 - **Tâches** : pense-bête avec date facultative. Un invité en modification peut m'en laisser une.
-- **Menus** : midi et soir, plats favoris avec ingrédients, liste de courses remplie depuis les menus.
-- **Budget** : revenus, dépenses, lignes fixes mensuelles, plafond par catégorie, comptes joints.
+- **Menus** : midi et soir, plats favoris avec ingrédients, liste de courses remplie depuis les menus. On garde son menu perso et on peut ouvrir des **menus communs**, avec leur propre liste de courses.
+- **Budget** : revenus, dépenses, lignes fixes mensuelles (modifiables pour un seul mois ou pour la suite), plafond par catégorie, comptes joints.
 - **Sport** : séances et objectif par semaine.
 - **Eau** : verre à remplir sur l'accueil, objectif réglable.
+- **Cycle** : règles, prochaines dates estimées, symptômes. La rubrique apparaît quand on choisit « Femme » dans son profil.
 - **Objectifs** de l'année : case à cocher ou nombre à atteindre.
-- **Animaux** : réserves (croquettes, pâtée, litière…) avec les jours restants et un bouton vers la liste de courses, soins répétés (vaccin, vermifuge…). Ce qui presse s'affiche sur l'accueil.
+- **Animaux** : réserves (croquettes, pâtée, litière…) avec les jours restants et un bouton vers la liste de courses, soins répétés (vaccin, vermifuge…), pâtées aimées ou non. Ce qui presse s'affiche sur l'accueil.
 - **Bibliothèque** : livres en cours, à lire, souhaités et lus (note, date de fin). On scanne le code-barres, ou on cherche un titre français dans le [catalogue de la BnF](https://catalogue.bnf.fr). Couvertures (et livres absents de la BnF) via [Open Library](https://openlibrary.org), puis la BnF. Les deux sont gratuits et sans clé.
 - **Films et séries** : à voir, en cours (saison et épisode) et vus, avec note en demi-étoiles, coup de cœur, avis et journal par mois. Titres et affiches en français via [TMDB](https://www.themoviedb.org) (clé gratuite, à mettre dans `TMDB_KEY`).
+- **Recherche et partage** : films et livres se cherchent, et chaque liste peut s'envoyer par lien.
 - **Cadeaux** : listes à envoyer par lien. Les proches réservent sans compte.
 - **Récap** : chiffres du mois comparés au précédent, et tableau de l'année.
 - **Installable sur iPhone** : Safari → Partager → **Sur l'écran d'accueil**.
@@ -30,7 +35,10 @@ Un planner complet pour chacun, à partager avec ses proches : on sait où en es
 - **Lecture** : voir sans modifier. **Modification** : ajouter, modifier, supprimer.
 - Le partage va dans un sens : chacun invite l'autre. La personne qui accepte peut partager en retour au même moment.
 - **Privé** : un événement (ou un agenda entier) devient « Occupé » chez les autres. Une tâche, une séance, une dépense ou un objectif privé est invisible, et absent des totaux. Les menus, les courses, l'eau, les animaux, les livres, les films et les listes de cadeaux n'ont pas cette option.
+- **Cycle** : invisible pour les autres par défaut. Si la personne le rend visible, ses proches voient les dates et les estimations, jamais les symptômes ni les notes. Elle seule peut le modifier. Le sexe indiqué dans le profil n'est montré à personne.
 - **Compte joint** : seuls ses titulaires le voient, et ils peuvent tous le modifier, quel que soit leur rôle sur le planner.
+- **Menu commun** : même règle, seuls ses membres le voient et le modifient.
+- **Liste de films ou de livres partagée** : toute personne qui a le lien voit les titres et les étoiles, jamais les avis ni les notes écrites. Seul le propriétaire crée ou coupe le lien.
 - **Liste de cadeaux partagée** : toute personne qui a le lien voit la liste et peut réserver. Les réservations ne sont jamais envoyées au propriétaire connecté. Il peut couper le lien.
 - Seul le propriétaire gère ses agendas importés. Le lien iCal ne quitte jamais le serveur.
 
@@ -78,10 +86,14 @@ src/
 │  ├─ invitation/[token]/     # accepter une invitation
 │  └─ tableau-de-bord/        # profil
 ├─ app/liste/[token]/         # liste de cadeaux publique, sans compte
+├─ app/collection/[token]/    # films ou livres partagés par lien
 ├─ features/
 │  ├─ planner/access.ts       # ⭐ qui voit et modifie quoi
 │  ├─ agenda/                 # occurrences.ts (répétitions, mise en page), ics.ts, sync.ts
 │  ├─ budget/access.ts        # droits des comptes joints
+│  ├─ menus/access.ts         # droits des menus communs
+│  ├─ cycle/                  # access.ts (qui le voit), rules.ts (calculs)
+│  ├─ collections/            # liens publics vers films et livres
 │  └─ aujourdhui/ taches/ menus/ sport/ eau/
 │     objectifs/ animaux/ livres/ films/ cadeaux/ recap/ profil/
 ├─ components/                # UI partagée

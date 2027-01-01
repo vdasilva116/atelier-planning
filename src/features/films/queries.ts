@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import type { Planner } from "@/features/planner/access";
 import { screenTitle } from "./schema";
 
-export function getScreens(planner: Planner) {
+export function getScreens({ ownerId }: Pick<Planner, "ownerId">) {
   return db
     .select({
       id: screenTitle.id,
@@ -26,7 +26,7 @@ export function getScreens(planner: Planner) {
       review: screenTitle.review,
     })
     .from(screenTitle)
-    .where(eq(screenTitle.ownerId, planner.ownerId))
+    .where(eq(screenTitle.ownerId, ownerId))
     .orderBy(sql`${screenTitle.watchedOn} desc nulls last`, desc(screenTitle.createdAt));
 }
 export type Screen = Awaited<ReturnType<typeof getScreens>>[number];

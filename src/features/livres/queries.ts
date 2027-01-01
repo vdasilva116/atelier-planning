@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import type { Planner } from "@/features/planner/access";
 import { book } from "./schema";
 
-export function getBooks(planner: Planner) {
+export function getBooks({ ownerId }: Pick<Planner, "ownerId">) {
   return db
     .select({
       id: book.id,
@@ -19,7 +19,7 @@ export function getBooks(planner: Planner) {
       note: book.note,
     })
     .from(book)
-    .where(eq(book.ownerId, planner.ownerId))
+    .where(eq(book.ownerId, ownerId))
     .orderBy(sql`${book.finishedOn} desc nulls last`, desc(book.createdAt));
 }
 export type Book = Awaited<ReturnType<typeof getBooks>>[number];

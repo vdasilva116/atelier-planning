@@ -11,6 +11,10 @@ import { getDay } from "@/features/aujourdhui/queries";
 import { findBudget } from "@/features/budget/access";
 import { formatCents } from "@/features/budget/money";
 import { getMonth } from "@/features/budget/queries";
+import { findCycle } from "@/features/cycle/access";
+import { CycleStatus } from "@/features/cycle/components/cycle-status";
+import { getPeriods } from "@/features/cycle/queries";
+import { getCycle } from "@/features/cycle/rules";
 import { WaterCard } from "@/features/eau/components/water-card";
 import { getWater } from "@/features/eau/queries";
 import { getPlanner, type Planner } from "@/features/planner/access";
@@ -33,13 +37,14 @@ export default function Page(props: Props) {
 
 async function Today({ params }: Props) {
   const planner = await getPlanner((await params).planner);
-  const [day, tasks, sport, budget, water, animals] = await Promise.all([
+  const [day, tasks, sport, budget, water, animals, periods] = await Promise.all([
     getDay(planner),
     getTasks(planner),
     getSport(planner, 1),
     findBudget(planner, "perso"),
     getWater(planner, todayKey()),
     getPetAlerts(planner, todayKey()),
+    findCycle(planner).then((access) => access && getPeriods(planner)),
   ]);
   const month = budget && (await getMonth(budget, monthOf(day.today)));
   const monday = startOfWeek(day.today);
@@ -73,7 +78,12 @@ async function Today({ params }: Props) {
                 <div key={slot} className="bg-surface-sunken min-w-0 rounded-md px-4 py-3">
                   <dt className="text-ink-muted text-xs capitalize">{slot}</dt>
                   <dd className="text-sm font-semibold break-words">
-                    {day[slot] ?? <span className="text-ink-muted font-normal">Pas prévu</span>}
+                    {day[slot]?.title ?? (
+                      <span className="text-ink-muted font-normal">Pas prévu</span>
+                    )}
+                    {day[slot]?.together && (
+                      <span className="text-ink-muted block text-xs font-normal">Ensemble</span>
+                    )}
                   </dd>
                 </div>
               ))}
@@ -107,6 +117,11 @@ async function Today({ params }: Props) {
               </p>
             )}
           </Tile>
+          {periods && (
+            <Tile title="Cycle" href={`${base}/cycle`}>
+              <CycleStatus cycle={getCycle(periods, day.today)} today={day.today} />
+            </Tile>
+          )}
           <Tile title="Eau">
             <WaterCard
               slug={planner.slug}

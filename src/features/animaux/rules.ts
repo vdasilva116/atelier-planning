@@ -53,3 +53,6 @@ export function petAge(birthDate: string | null, today: string) {
 /** Ce qu'on écrit dans la liste de courses (80 caractères maximum). */
 export const shoppingLabel = (s: { name: string; detail: string | null }) =>
   [s.name, s.detail].filter(Boolean).join(" ").slice(0, 80).trim();
+
+export const VERDICTS = { love: "Adore", ok: "Mange bien", no: "N’aime pas" } as const;
+export type Verdict = keyof typeof VERDICTS;

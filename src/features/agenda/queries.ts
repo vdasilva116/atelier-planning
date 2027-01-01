@@ -2,7 +2,9 @@ import "server-only";
 import { and, asc, eq, gte, isNull, lte, ne, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { addDays, diffDays } from "@/lib/dates";
-import type { Planner } from "@/features/planner/access";
+import { findPlanner, type Planner } from "@/features/planner/access";
+import { getSharedWithMe } from "@/features/planner/queries";
+import { PEOPLE_COLORS } from "./colors";
 import { expandDates, type Occurrence, sortOccurrences } from "./occurrences";
 import { calendar, event, importedEvent } from "./schema";
 
@@ -112,4 +114,34 @@ export async function getOccurrences(planner: Planner, from: string, to: string)
   return sortOccurrences(
     planner.isOwner ? list : list.map((o, i) => (o.isPrivate ? mask(o, i) : o)),
   );
+}
+
+/** Les proches qui partagent leur planner avec moi, comme des agendas à afficher ou masquer. */
+export async function getPeople() {
+  return (await getSharedWithMe()).map((p, i) => ({
+    id: p.id,
+    calendarId: `personne-${p.id}`,
+    name: p.name,
+    color: PEOPLE_COLORS[i % PEOPLE_COLORS.length],
+  }));
+}
+export type Person = Awaited<ReturnType<typeof getPeople>>[number];
+
+/** Leurs événements, en lecture seule, avec les mêmes « Occupé » que dans leur planner. */
+export async function getPeopleOccurrences(from: string, to: string): Promise<Occurrence[]> {
+  const lists = await Promise.all(
+    (await getPeople()).map(async ({ id, calendarId, name, color }) => {
+      const planner = await findPlanner(id);
+      if (!planner) return [];
+      return (await getOccurrences(planner, from, to)).map((o) => ({
+        ...o,
+        key: `${id}-${o.key}`,
+        calendarId,
+        color,
+        person: name,
+        series: null,
+      }));
+    }),
+  );
+  return lists.flat();
 }

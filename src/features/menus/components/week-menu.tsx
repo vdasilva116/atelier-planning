@@ -17,6 +17,7 @@ const slots: { value: MealSlot; label: string }[] = [
 
 export function WeekMenu({
   slug,
+  menu,
   days,
   today,
   meals,
@@ -24,6 +25,7 @@ export function WeekMenu({
   canEdit,
 }: {
   slug: string;
+  menu: string;
   days: string[];
   today: string;
   meals: Meal[];
@@ -84,6 +86,7 @@ export function WeekMenu({
       {editing && (
         <EditMeal
           slug={slug}
+          menu={menu}
           {...editing}
           title={find(editing.date, editing.slot)}
           dishes={dishes}
@@ -96,6 +99,7 @@ export function WeekMenu({
 
 function EditMeal({
   slug,
+  menu,
   date,
   slot,
   title,
@@ -103,6 +107,7 @@ function EditMeal({
   onClose,
 }: {
   slug: string;
+  menu: string;
   date: string;
   slot: MealSlot;
   title: string;
@@ -112,7 +117,8 @@ function EditMeal({
   const [value, setValue] = useState(title);
   const listId = useId();
   const { pending, error, run } = useAction();
-  const save = (next: string) => run(() => saveMeal(slug, { date, slot, title: next }), onClose);
+  const save = (next: string) =>
+    run(() => saveMeal(slug, menu, { date, slot, title: next }), onClose);
 
   function submit(e: FormEvent) {
     e.preventDefault();

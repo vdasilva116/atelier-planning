@@ -17,6 +17,7 @@ export async function getMyProfile() {
       city: profile.city,
       phone: profile.phone,
       website: profile.website,
+      sex: profile.sex,
     })
     .from(user)
     .leftJoin(profile, eq(profile.userId, user.id))

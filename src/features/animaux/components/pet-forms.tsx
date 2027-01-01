@@ -4,9 +4,18 @@ import { type FormEvent, type ReactNode, useId } from "react";
 import { ConfirmButton, Modal } from "@/components/modal";
 import { Button, ErrorText, Field, Input, Select, Textarea } from "@/components/ui";
 import { type ActionResult, useAction } from "@/lib/use-action";
-import { deleteCare, deletePet, deleteSupply, saveCare, savePet, saveSupply } from "../actions";
-import type { Care, Pet, Supply } from "../queries";
-import { REPEATS } from "../rules";
+import {
+  deleteCare,
+  deletePet,
+  deleteSupply,
+  deleteTaste,
+  saveCare,
+  savePet,
+  saveSupply,
+  saveTaste,
+} from "../actions";
+import type { Care, Pet, Supply, Taste } from "../queries";
+import { REPEATS, VERDICTS } from "../rules";
 import { SPECIES } from "../validation";
 
 type Fields = Record<string, FormDataEntryValue>;
@@ -108,7 +117,7 @@ export function PetForm({ slug, pet, onClose }: Common & { pet?: Pet }) {
       onClose={onClose}
       onSave={(data) => savePet(slug, pet?.id ?? null, data)}
       onDelete={pet && (() => deletePet(slug, pet.id))}
-      deleteHint="Ses réserves et ses soins à lui seront supprimés aussi."
+      deleteHint="Ses réserves, ses soins et ses goûts à lui seront supprimés aussi."
     >
       <Field label="Nom">
         <Input name="name" required maxLength={60} defaultValue={pet?.name} />
@@ -233,6 +242,46 @@ export function CareForm({
           </Select>
         </Field>
       </div>
+    </FormModal>
+  );
+}
+
+export function TasteForm({ slug, pets, taste, onClose }: Common & { pets: Pet[]; taste?: Taste }) {
+  return (
+    <FormModal
+      title={taste ? taste.name : "Ajouter une pâtée"}
+      onClose={onClose}
+      onSave={(data) => saveTaste(slug, taste?.id ?? null, data)}
+      onDelete={taste && (() => deleteTaste(slug, taste.id))}
+    >
+      <Field label="Pâtée ou aliment" hint="Marque et goût, pour la retrouver en magasin.">
+        <Input
+          name="name"
+          required
+          maxLength={80}
+          defaultValue={taste?.name}
+          placeholder="Sheba saumon en sauce"
+        />
+      </Field>
+      <PetSelect pets={pets} petId={taste?.petId} />
+      <Field label="Son avis">
+        <Select name="verdict" defaultValue={taste?.verdict ?? "love"}>
+          {Object.entries(VERDICTS).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Notes (facultatif)">
+        <Textarea
+          name="note"
+          rows={2}
+          maxLength={300}
+          placeholder="Lèche la sauce mais laisse les morceaux"
+          defaultValue={taste?.note ?? ""}
+        />
+      </Field>
     </FormModal>
   );
 }

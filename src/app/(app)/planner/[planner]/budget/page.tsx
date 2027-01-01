@@ -139,6 +139,7 @@ async function Budget({ params, searchParams }: Props) {
           canBePrivate={budget.seesPrivate}
           categories={data.categories}
           lines={data.lines}
+          skipped={data.skipped}
         />
       </div>
     </div>

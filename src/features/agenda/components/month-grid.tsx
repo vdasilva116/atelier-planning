@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cx } from "@/components/ui";
 import { formatKey, monthGrid, monthOf } from "@/lib/dates";
 import { colorVar } from "../colors";
-import { type Occurrence, onDay } from "../occurrences";
+import { fullTitle, type Occurrence, onDay } from "../occurrences";
 import { tint } from "./time-grid";
 
 const SHOWN = 3;
@@ -80,7 +80,7 @@ export function MonthGrid({
                     {o.startTime && o.startDate === d && (
                       <span className="text-ink-muted mr-1">{o.startTime}</span>
                     )}
-                    {o.title}
+                    {fullTitle(o)}
                   </button>
                 ))}
                 {list.length > SHOWN && (

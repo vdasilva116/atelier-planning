@@ -5,9 +5,18 @@ import { ConfirmButton, Modal } from "@/components/modal";
 import { Button, CheckRow, Chip, ErrorText, Field, Input, Select } from "@/components/ui";
 import { formatMonth, monthOf } from "@/lib/dates";
 import { useAction } from "@/lib/use-action";
-import { addRecurring, deleteEntry, saveEntry, stopRecurring } from "../actions";
-import { formatCents, type Line } from "../money";
+import {
+  addRecurring,
+  changeRecurring,
+  deleteEntry,
+  saveEntry,
+  skipRecurring,
+  stopRecurring,
+} from "../actions";
+import type { Line } from "../money";
 import type { Category } from "../queries";
+
+const euroInput = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
 type Context = { slug: string; account: string; month: string };
 
@@ -87,21 +96,12 @@ export function LineForm({
               inputMode="decimal"
               autoComplete="off"
               placeholder="12,50"
-              defaultValue={line ? (line.amountCents / 100).toFixed(2).replace(".", ",") : ""}
+              defaultValue={line ? euroInput(line.amountCents) : ""}
             />
           </Field>
         </div>
         {kind === "expense" && (
-          <Field label="Catégorie">
-            <Select name="categoryId" defaultValue={line?.categoryId ?? ""}>
-              <option value="">Sans catégorie</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <CategorySelect categories={categories} defaultValue={line?.categoryId} />
         )}
         <Field label={monthly ? "Premier prélèvement" : "Date"}>
           <Input name="date" type="date" required defaultValue={line?.date ?? defaultDate} />
@@ -141,33 +141,132 @@ export function LineForm({
   );
 }
 
+/** Une ligne fixe se change pour un seul mois, ou pour ce mois et tous les suivants. */
 export function FixedLineDialog({
   slug,
   account,
   month,
+  categories,
   line,
   onClose,
-}: Context & { line: Line; onClose: () => void }) {
-  const { pending, error, run } = useAction();
+}: Context & { categories: Category[]; line: Line; onClose: () => void }) {
+  const [scope, setScope] = useState<"month" | "following">("month");
+  const saving = useAction();
+  const skipping = useAction();
+  const stopping = useAction();
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const input = {
+      label: data.get("label"),
+      amountCents: data.get("amount"),
+      dayOfMonth: data.get("dayOfMonth"),
+      categoryId: data.get("categoryId"),
+    };
+    saving.run(() => changeRecurring(slug, account, line.id, month, scope, input), onClose);
+  }
+  const skip = (skipped: boolean) =>
+    skipping.run(() => skipRecurring(slug, account, line.id, month, skipped), onClose);
+
   return (
-    <Modal title={line.label} onClose={onClose}>
-      <div className="space-y-4 text-sm">
-        <p>
-          <strong>{formatCents(line.amountCents)}</strong>, le {Number(line.date.slice(8))} de
-          chaque mois.
+    <Modal title="Modifier la ligne fixe" onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <Chip active={scope === "month"} onClick={() => setScope("month")}>
+            Ce mois seulement
+          </Chip>
+          <Chip active={scope === "following"} onClick={() => setScope("following")}>
+            Ce mois et les suivants
+          </Chip>
+        </div>
+        <Field label="Nom">
+          <Input name="label" required maxLength={120} defaultValue={line.label} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Montant (€)">
+            <Input
+              name="amount"
+              required
+              inputMode="decimal"
+              autoComplete="off"
+              defaultValue={euroInput(line.amountCents)}
+            />
+          </Field>
+          <Field label="Jour du mois">
+            <Input
+              name="dayOfMonth"
+              type="number"
+              inputMode="numeric"
+              required
+              min={1}
+              max={31}
+              defaultValue={line.dayOfMonth}
+            />
+          </Field>
+        </div>
+        {scope === "following" && line.kind === "expense" && (
+          <CategorySelect categories={categories} defaultValue={line.categoryId} />
+        )}
+        <p className="text-ink-muted text-sm">
+          {scope === "month"
+            ? `Seul ${formatMonth(month)} change. Les autres restent comme d’habitude.`
+            : `Le changement s’applique à partir de ${formatMonth(month)}. Les mois d’avant ne bougent pas.`}
         </p>
-        <p className="text-ink-muted">
-          Si le montant change, arrête cette ligne puis crée-en une nouvelle : les mois passés
-          gardent le bon montant.
-        </p>
-        <ErrorText>{error}</ErrorText>
-        <ConfirmButton
-          loading={pending}
-          onConfirm={() => run(() => stopRecurring(slug, account, line.id, month), onClose)}
-        >
-          Arrêter à partir de {formatMonth(month)}
-        </ConfirmButton>
-      </div>
+        <ErrorText>{saving.error ?? skipping.error ?? stopping.error}</ErrorText>
+        <Button type="submit" className="w-full" loading={saving.pending}>
+          Enregistrer
+        </Button>
+        <div className="flex flex-col items-center gap-1">
+          {line.changed && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={skipping.pending}
+              onClick={() => skip(false)}
+            >
+              Remettre comme d’habitude
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={skipping.pending}
+            onClick={() => skip(true)}
+          >
+            Ne pas compter ce mois-ci
+          </Button>
+          <ConfirmButton
+            loading={stopping.pending}
+            onConfirm={() =>
+              stopping.run(() => stopRecurring(slug, account, line.id, month), onClose)
+            }
+          >
+            Arrêter à partir de {formatMonth(month)}
+          </ConfirmButton>
+        </div>
+      </form>
     </Modal>
+  );
+}
+
+function CategorySelect({
+  categories,
+  defaultValue,
+}: {
+  categories: Category[];
+  defaultValue?: string | null;
+}) {
+  return (
+    <Field label="Catégorie">
+      <Select name="categoryId" defaultValue={defaultValue ?? ""}>
+        <option value="">Sans catégorie</option>
+        {categories.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </Select>
+    </Field>
   );
 }

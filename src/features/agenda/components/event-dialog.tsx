@@ -234,6 +234,7 @@ export function EventDetails({
           {o.busy ? (
             <>
               <Icon name="lock" className="size-4" /> Événement privé
+              {o.person && ` · ${o.person}`}
             </>
           ) : (
             calendarName

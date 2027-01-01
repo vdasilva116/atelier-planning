@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { dateKey, optionalDateKey, optionalId, optionalText, requiredText } from "@/lib/validation";
-import { type Repeat, REPEATS } from "./rules";
+import { type Repeat, REPEATS, type Verdict, VERDICTS } from "./rules";
 
 export const SPECIES = {
   cat: "Chat",
@@ -36,6 +36,13 @@ export const supplyInput = z.object({
       .nullable(),
   ),
   startedOn: dateKey,
+});
+
+export const tasteInput = z.object({
+  petId: optionalId,
+  name: requiredText(80, "Écris la pâtée ou l’aliment"),
+  verdict: z.enum(Object.keys(VERDICTS) as [Verdict, ...Verdict[]]),
+  note: optionalText(300),
 });
 
 export const careInput = z.object({

@@ -7,18 +7,20 @@ import { Button, CheckRow, Chip, ErrorText, Field, Input } from "@/components/ui
 import { useAction } from "@/lib/use-action";
 import { addCalendar, deleteCalendar, syncNow, updateCalendar } from "../actions";
 import { CALENDAR_COLORS, type CalendarColor, colorKeys, colorVar } from "../colors";
-import type { CalendarInfo } from "../queries";
+import type { CalendarInfo, Person } from "../queries";
 
 export const MAIN = "principal";
 
 /** Liste des agendas : on les affiche ou on les masque, comme dans Google Agenda. */
 export function CalendarPanel({
   calendars,
+  people,
   hidden,
   onToggle,
   isOwner,
 }: {
   calendars: CalendarInfo[];
+  people: Person[];
   hidden: Set<string>;
   onToggle: (id: string) => void;
   isOwner: boolean;
@@ -27,6 +29,7 @@ export function CalendarPanel({
   const rows = [
     { id: MAIN, name: "Agenda principal", color: "canard" as CalendarColor, info: null },
     ...calendars.map((c) => ({ id: c.id, name: c.name, color: c.color, info: c })),
+    ...people.map((p) => ({ id: p.calendarId, name: p.name, color: p.color, info: null })),
   ];
   return (
     <section aria-label="Agendas" className="max-md:order-last">

@@ -3,14 +3,17 @@
 import { type ReactNode, useState } from "react";
 import { Icon } from "@/components/icons";
 import { Button, Card } from "@/components/ui";
-import type { Care, Pet, Pets, Supply } from "../queries";
-import { petAge } from "../rules";
+import type { Care, Pet, Pets, Supply, Taste } from "../queries";
+import { petAge, type Verdict, VERDICTS } from "../rules";
 import { SPECIES } from "../validation";
-import { CareForm, PetForm, SupplyForm } from "./pet-forms";
-import { CareRow, PetIcon, SupplyRow } from "./pet-lists";
+import { CareForm, PetForm, SupplyForm, TasteForm } from "./pet-forms";
+import { CareRow, PetIcon, SupplyRow, TasteRow } from "./pet-lists";
 
 type Open =
-  { kind: "pet"; item?: Pet } | { kind: "supply"; item?: Supply } | { kind: "care"; item?: Care };
+  | { kind: "pet"; item?: Pet }
+  | { kind: "supply"; item?: Supply }
+  | { kind: "taste"; item?: Taste }
+  | { kind: "care"; item?: Care };
 
 export function PetsView({
   slug,
@@ -19,6 +22,7 @@ export function PetsView({
   pets,
   supplies,
   cares,
+  tastes,
 }: Pets & { slug: string; today: string; canEdit: boolean }) {
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
@@ -104,6 +108,35 @@ export function PetsView({
                 />
               ))}
             </Section>
+            <Section
+              title="Goûts"
+              empty="Note les pâtées qui plaisent, et celles à ne plus racheter."
+              count={tastes.length}
+              onAdd={edit({ kind: "taste" })}
+            >
+              {(Object.keys(VERDICTS) as Verdict[]).map((verdict) => {
+                const list = tastes.filter((t) => t.verdict === verdict);
+                return (
+                  list.length > 0 && (
+                    <li key={verdict} className="py-3 first:pt-0 last:pb-0">
+                      <h3 className="text-ink-muted text-xs">{VERDICTS[verdict]}</h3>
+                      <ul>
+                        {list.map((t) => (
+                          <TasteRow
+                            key={t.id}
+                            slug={slug}
+                            pets={pets}
+                            taste={t}
+                            canEdit={canEdit}
+                            onEdit={edit({ kind: "taste", item: t })}
+                          />
+                        ))}
+                      </ul>
+                    </li>
+                  )
+                );
+              })}
+            </Section>
           </div>
         </>
       )}
@@ -111,6 +144,9 @@ export function PetsView({
       {open?.kind === "pet" && <PetForm slug={slug} pet={open.item} onClose={close} />}
       {open?.kind === "supply" && (
         <SupplyForm slug={slug} pets={pets} today={today} supply={open.item} onClose={close} />
+      )}
+      {open?.kind === "taste" && (
+        <TasteForm slug={slug} pets={pets} taste={open.item} onClose={close} />
       )}
       {open?.kind === "care" && (
         <CareForm slug={slug} pets={pets} today={today} care={open.item} onClose={close} />

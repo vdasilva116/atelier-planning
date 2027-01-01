@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { updateProfile } from "../actions";
 import type { MyProfile } from "../queries";
-import { Button, Field, Input, Textarea } from "@/components/ui";
+import { Button, Field, Input, Select, Textarea } from "@/components/ui";
 
 export function ProfileForm({ profile }: { profile: MyProfile }) {
   const [state, action, pending] = useActionState(updateProfile, undefined);
@@ -42,7 +43,27 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
             autoComplete="tel"
           />
         </Field>
-        <Field label="Site web" className="sm:col-span-2">
+        <div>
+          <Field
+            label="Sexe"
+            hint="« Femme » ajoute le suivi du cycle à ton planner. Ton choix n’est montré à personne."
+          >
+            <Select key={profile.sex} name="sex" defaultValue={profile.sex ?? ""}>
+              <option value="">Non précisé</option>
+              <option value="femme">Femme</option>
+              <option value="homme">Homme</option>
+            </Select>
+          </Field>
+          {profile.sex === "femme" && (
+            <Link
+              href="/planner/moi/cycle"
+              className="text-accent mt-2 inline-block text-sm font-semibold"
+            >
+              Ouvrir le suivi du cycle
+            </Link>
+          )}
+        </div>
+        <Field label="Site web">
           <Input
             name="website"
             type="url"

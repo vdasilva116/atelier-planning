@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { Icon } from "@/components/icons";
 import { ConfirmButton, Modal } from "@/components/modal";
+import { ShareLink } from "@/components/share-link";
 import { Button, Card, chipClass, ErrorText, Field, Input, Textarea } from "@/components/ui";
 import { formatKey } from "@/lib/dates";
 import { useAction } from "@/lib/use-action";
@@ -115,7 +116,15 @@ function ListCard({
           <Icon name="plus" className="size-4" /> Cadeau
         </Button>
       )}
-      {isOwner && <ShareLink list={list} />}
+      {isOwner && (
+        <div className="border-line border-t pt-4">
+          <ShareLink
+            title={list.title}
+            path={list.token ? `/liste/${list.token}` : null}
+            onShare={(shared) => shareList(list.id, shared)}
+          />
+        </div>
+      )}
       {!isOwner && list.token && (
         <a href={`/liste/${list.token}`} className={chipClass(true)}>
           Réserver un cadeau
@@ -131,61 +140,6 @@ function ListCard({
         />
       )}
     </Card>
-  );
-}
-
-function ShareLink({ list }: { list: GiftList }) {
-  const [copied, setCopied] = useState(false);
-  const { pending, error, run } = useAction();
-
-  async function send() {
-    const url = `${window.location.origin}/liste/${list.token}`;
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      await navigator.share({ title: list.title, url }).catch(() => {});
-      return;
-    }
-    await navigator.clipboard.writeText(url).then(
-      () => setCopied(true),
-      () => {},
-    );
-  }
-  return (
-    <div className="border-line border-t pt-4">
-      {list.token ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={send}>
-            {copied ? "Lien copié ✓" : "Envoyer le lien"}
-          </Button>
-          <a
-            href={`/liste/${list.token}`}
-            className="text-accent px-2 text-sm font-semibold"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Voir la page
-          </a>
-          <ConfirmButton
-            loading={pending}
-            confirm="Le lien ne marchera plus. Couper ?"
-            onConfirm={() => run(() => shareList(list.id, false))}
-          >
-            Couper le lien
-          </ConfirmButton>
-        </div>
-      ) : (
-        <Button
-          type="button"
-          loading={pending}
-          onClick={() => {
-            setCopied(false);
-            run(() => shareList(list.id, true));
-          }}
-        >
-          Créer un lien à envoyer
-        </Button>
-      )}
-      <ErrorText>{error}</ErrorText>
-    </div>
   );
 }
 

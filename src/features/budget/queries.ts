@@ -5,7 +5,7 @@ import { dayInMonth } from "@/lib/dates";
 import { user } from "@/lib/db/auth-schema";
 import { getMyGuests, getSharedWithMe } from "@/features/planner/queries";
 import type { BudgetAccess } from "./access";
-import { fixedLines, type Line, summarize } from "./money";
+import { fixedLines, type Line, skippedLines, summarize } from "./money";
 import { budgetAccountMember, budgetCategory, budgetEntry, budgetRecurring } from "./schema";
 
 export async function getMonth(budget: BudgetAccess, month: string) {
@@ -58,7 +58,7 @@ export async function getMonth(budget: BudgetAccess, month: string) {
     })),
     ...fixedLines(recurring, month),
   ].sort((a, b) => b.date.localeCompare(a.date) || a.label.localeCompare(b.label, "fr"));
-  return { lines, categories, ...summarize(lines) };
+  return { lines, categories, skipped: skippedLines(recurring, month), ...summarize(lines) };
 }
 export type Category = Awaited<ReturnType<typeof getMonth>>["categories"][number];
 

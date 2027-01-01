@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/icons";
-import { Button, cx } from "@/components/ui";
+import { Button, cx, ErrorText } from "@/components/ui";
 import { formatKey } from "@/lib/dates";
-import { formatCents, type Line } from "../money";
+import { type ActionResult, useAction } from "@/lib/use-action";
+import { skipRecurring } from "../actions";
+import { formatCents, type Line, type SkippedLine } from "../money";
 import type { Category } from "../queries";
 import { FixedLineDialog, LineForm } from "./line-form";
 
@@ -18,6 +20,7 @@ export function BudgetLines({
   canBePrivate,
   categories,
   lines,
+  skipped,
 }: {
   slug: string;
   account: string;
@@ -28,6 +31,7 @@ export function BudgetLines({
   canBePrivate: boolean;
   categories: Category[];
   lines: Line[];
+  skipped: SkippedLine[];
 }) {
   const [open, setOpen] = useState<Line | "new" | null>(null);
   const names = new Map(categories.map((c) => [c.id, c.name]));
@@ -70,6 +74,7 @@ export function BudgetLines({
                       <span className="inline-flex items-center gap-1">
                         <Icon name="repeat" className="size-3" />
                         {l.date > today ? "Fixe, à venir" : "Fixe"}
+                        {l.changed && " · modifiée ce mois-ci"}
                       </span>
                     )}
                     {[l.fixed && "", l.categoryId && names.get(l.categoryId), l.authorName]
@@ -91,8 +96,31 @@ export function BudgetLines({
           ))}
         </ul>
       )}
+      {skipped.length > 0 && (
+        <div>
+          <h3 className="text-ink-muted text-sm font-medium">Pas comptées ce mois-ci</h3>
+          <ul className="divide-line divide-y">
+            {skipped.map((l) => (
+              <SkippedRow
+                key={l.id}
+                line={l}
+                onRestore={
+                  canEdit ? () => skipRecurring(slug, account, l.id, month, false) : undefined
+                }
+              />
+            ))}
+          </ul>
+        </div>
+      )}
       {open && open !== "new" && open.fixed && (
-        <FixedLineDialog slug={slug} account={account} month={month} line={open} onClose={close} />
+        <FixedLineDialog
+          slug={slug}
+          account={account}
+          month={month}
+          categories={categories}
+          line={open}
+          onClose={close}
+        />
       )}
       {open && (open === "new" || !open.fixed) && (
         <LineForm
@@ -107,5 +135,37 @@ export function BudgetLines({
         />
       )}
     </section>
+  );
+}
+
+function SkippedRow({
+  line,
+  onRestore,
+}: {
+  line: SkippedLine;
+  onRestore?: () => Promise<ActionResult>;
+}) {
+  const { pending, error, run } = useAction();
+  return (
+    <li className="py-2 text-sm">
+      <div className="flex items-center gap-3">
+        <span className="text-ink-muted min-w-0 flex-1 break-words">
+          {line.label} · {formatCents(line.amountCents)}
+        </span>
+        {onRestore && (
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-9! px-3!"
+            loading={pending}
+            aria-label={`Remettre ${line.label}`}
+            onClick={() => run(onRestore)}
+          >
+            Remettre
+          </Button>
+        )}
+      </div>
+      <ErrorText>{error}</ErrorText>
+    </li>
   );
 }

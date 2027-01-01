@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { profileInput } from "./validation";
 
-const base = { name: "Vincent", bio: "", city: "", phone: "", website: "" };
+const base = { name: "Vincent", bio: "", city: "", phone: "", website: "", sex: "" };
 
 describe("profileInput", () => {
   it("accepte un profil minimal et transforme les champs vides en null", () => {
@@ -13,6 +13,7 @@ describe("profileInput", () => {
       city: null,
       phone: null,
       website: null,
+      sex: null,
     });
   });
 
@@ -23,9 +24,14 @@ describe("profileInput", () => {
       city: "Lyon",
       phone: "+33 6 12 34 56 78",
       website: "https://exemple.fr",
+      sex: "femme",
     });
     expect(result.success).toBe(true);
     expect(result.data?.name).toBe("Vincent");
+  });
+
+  it("refuse un sexe inconnu", () => {
+    expect(profileInput.safeParse({ ...base, sex: "x" }).success).toBe(false);
   });
 
   it("refuse un nom vide ou fait d'espaces", () => {

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { Modal } from "@/components/modal";
 import { chipClass, cx } from "@/components/ui";
-import { MAIN_SECTIONS, sections } from "../sections";
+import { CYCLE, MAIN_SECTIONS, sections as common } from "../sections";
 
 type Person = { slug: string; name: string };
 
@@ -15,15 +15,20 @@ export function PlannerNav({
   current,
   people,
   canEdit,
+  hasCycle,
 }: {
   current: Person;
   people: Person[];
   canEdit: boolean;
+  hasCycle: boolean;
 }) {
+  const sections = hasCycle ? [...common, CYCLE] : common;
   const pathname = usePathname();
   const base = `/planner/${current.slug}`;
   // On reste dans la même rubrique en passant d'un planner à l'autre.
   const section = `/${pathname.split("/")[3] ?? ""}`.replace(/\/$/, "");
+  // Le cycle n'existe pas chez tout le monde : on retombe sur l'accueil.
+  const kept = section === CYCLE.path ? "" : section;
   const [more, setMore] = useState(false);
   const extra = sections.slice(MAIN_SECTIONS);
   const isActive = (path: string) => section === path;
@@ -36,7 +41,7 @@ export function PlannerNav({
             {[{ slug: "moi", name: "Moi" }, ...people].map((p) => (
               <li key={p.slug}>
                 <Link
-                  href={`/planner/${p.slug}${section}`}
+                  href={`/planner/${p.slug}${kept}`}
                   aria-current={p.slug === current.slug ? "true" : undefined}
                   className={chipClass(p.slug === current.slug)}
                 >

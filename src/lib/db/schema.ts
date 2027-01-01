@@ -17,3 +17,5 @@ export * from "@/features/cadeaux/schema";
 export * from "@/features/objectifs/schema";
 export * from "@/features/animaux/schema";
 export * from "@/features/films/schema";
+export * from "@/features/collections/schema";
+export * from "@/features/cycle/schema";

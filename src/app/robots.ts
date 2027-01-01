@@ -10,7 +10,15 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/tableau-de-bord", "/planner", "/partage", "/invitation", "/liste"],
+      disallow: [
+        "/api/",
+        "/tableau-de-bord",
+        "/planner",
+        "/partage",
+        "/invitation",
+        "/liste",
+        "/collection",
+      ],
     },
     sitemap: `${site.url}/sitemap.xml`,
   };

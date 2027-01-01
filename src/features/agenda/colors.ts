@@ -10,4 +10,6 @@ export const CALENDAR_COLORS = {
 
 export type CalendarColor = keyof typeof CALENDAR_COLORS;
 export const colorKeys = Object.keys(CALENDAR_COLORS) as [CalendarColor, ...CalendarColor[]];
+/** Les agendas des proches prennent ces couleurs, dans l'ordre. */
+export const PEOPLE_COLORS: CalendarColor[] = ["prune", "ocre", "sauge", "terre"];
 export const colorVar = (color: CalendarColor) => `var(--cal-${color})`;

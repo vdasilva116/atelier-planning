@@ -30,30 +30,57 @@ export type Line = {
   /** Vrai pour une charge ou un revenu fixe. */
   fixed: boolean;
   authorName: string | null;
+  /** Ligne fixe modifiée pour ce mois seulement. */
+  changed?: boolean;
+  /** Jour prévu pour une ligne fixe (le 31 reste 31, même en février). */
+  dayOfMonth?: number;
 };
 
-type Fixed = Omit<Line, "date" | "fixed" | "authorName"> & {
+/** Ce qui change dans une ligne fixe un mois précis, ou « ne pas compter ce mois-ci ». */
+export type MonthChange =
+  { skipped: true } | { skipped?: false; label: string; amountCents: number; dayOfMonth: number };
+
+type Fixed = Omit<Line, "date" | "fixed" | "authorName" | "changed" | "dayOfMonth"> & {
   dayOfMonth: number;
   startMonth: string;
   endMonth: string | null;
+  changes?: Record<string, MonthChange>;
 };
+
+const runsIn = (r: Fixed, month: string) =>
+  r.startMonth <= month && (!r.endMonth || month <= r.endMonth);
 
 /** Lignes fixes d'un mois donné. */
 export function fixedLines(rows: Fixed[], month: string): Line[] {
-  return rows
-    .filter((r) => r.startMonth <= month && (!r.endMonth || month <= r.endMonth))
-    .map((r) => ({
-      id: r.id,
-      kind: r.kind,
-      label: r.label,
-      amountCents: r.amountCents,
-      categoryId: r.categoryId,
-      isPrivate: r.isPrivate,
-      date: dayInMonth(month, r.dayOfMonth),
-      fixed: true,
-      authorName: null,
-    }));
+  return rows.flatMap((r) => {
+    const change = r.changes?.[month];
+    if (!runsIn(r, month) || change?.skipped) return [];
+    const { label, amountCents, dayOfMonth } = change ?? r;
+    return [
+      {
+        id: r.id,
+        kind: r.kind,
+        label,
+        amountCents,
+        categoryId: r.categoryId,
+        isPrivate: r.isPrivate,
+        date: dayInMonth(month, dayOfMonth),
+        fixed: true,
+        authorName: null,
+        changed: Boolean(change),
+        dayOfMonth,
+      },
+    ];
+  });
 }
+
+export type SkippedLine = Pick<Line, "id" | "label" | "amountCents">;
+
+/** Lignes fixes mises de côté pour ce mois. */
+export const skippedLines = (rows: Fixed[], month: string): SkippedLine[] =>
+  rows
+    .filter((r) => runsIn(r, month) && r.changes?.[month]?.skipped)
+    .map(({ id, label, amountCents }) => ({ id, label, amountCents }));
 
 export function summarize(lines: Line[]) {
   let income = 0;

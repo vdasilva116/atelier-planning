@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { Modal } from "@/components/modal";
+import { SearchInput } from "@/components/search-input";
 import { Button, Chip } from "@/components/ui";
+import { ShareCollection } from "@/features/collections/components/share-collection";
+import { matches } from "@/lib/search";
 import type { Book } from "../queries";
 import type { BookStatus } from "../schema";
 import { STATUSES } from "../validation";
@@ -20,29 +23,41 @@ export function Library({
   books,
   today,
   canEdit,
+  isOwner,
+  sharePath,
 }: {
   slug: string;
   books: Book[];
   today: string;
   canEdit: boolean;
+  isOwner: boolean;
+  sharePath: string | null;
 }) {
   const [filter, setFilter] = useState<BookStatus | null>(null);
+  const [query, setQuery] = useState("");
   const [open, setOpen] = useState<Book | "new" | null>(null);
+  const found = books.filter((b) => matches(query, b.title, b.author));
   const shown = statusKeys
     .filter((s) => !filter || s === filter)
-    .map((s) => ({ status: s, list: books.filter((b) => b.status === s) }))
+    .map((s) => ({ status: s, list: found.filter((b) => b.status === s) }))
     .filter((g) => g.list.length > 0);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold">Bibliothèque</h1>
-        {canEdit && (
-          <Button type="button" onClick={() => setOpen("new")}>
-            <Icon name="plus" className="size-4" /> Livre
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {isOwner && <ShareCollection kind="livres" path={sharePath} />}
+          {canEdit && (
+            <Button type="button" onClick={() => setOpen("new")}>
+              <Icon name="plus" className="size-4" /> Livre
+            </Button>
+          )}
+        </div>
       </div>
+      {books.length > 0 && (
+        <SearchInput value={query} onChange={setQuery} label="Titre ou auteur" />
+      )}
       {books.length > 0 && (
         <div className="flex flex-wrap gap-2">
           <Chip active={!filter} onClick={() => setFilter(null)}>
@@ -50,14 +65,18 @@ export function Library({
           </Chip>
           {statusKeys.map((s) => (
             <Chip key={s} active={filter === s} onClick={() => setFilter(s)}>
-              {STATUSES[s]} <span>{books.filter((b) => b.status === s).length}</span>
+              {STATUSES[s]} <span>{found.filter((b) => b.status === s).length}</span>
             </Chip>
           ))}
         </div>
       )}
       {shown.length === 0 && (
         <p className="text-ink-muted text-sm">
-          {books.length ? "Aucun livre ici." : "La bibliothèque est vide pour l’instant."}
+          {query.trim() && found.length === 0
+            ? `Aucun livre ne correspond à « ${query.trim()} ».`
+            : books.length
+              ? "Aucun livre ici."
+              : "La bibliothèque est vide pour l’instant."}
         </p>
       )}
       {shown.map(({ status, list }) => (

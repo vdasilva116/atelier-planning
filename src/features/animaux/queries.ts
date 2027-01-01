@@ -1,15 +1,16 @@
 import "server-only";
 import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { personal } from "@/features/menus/access";
 import { getShoppingList } from "@/features/menus/queries";
 import type { Planner } from "@/features/planner/access";
 import { addDays } from "@/lib/dates";
 import { daysLeft, LOW_DAYS, shoppingLabel, SOON_DAYS } from "./rules";
-import { pet, petCare, petSupply } from "./schema";
+import { pet, petCare, petSupply, petTaste } from "./schema";
 import type { Species } from "./validation";
 
 export async function getPets(planner: Planner, today: string) {
-  const [pets, supplies, cares, shopping] = await Promise.all([
+  const [pets, supplies, cares, tastes, shopping] = await Promise.all([
     db
       .select({
         id: pet.id,
@@ -45,12 +46,24 @@ export async function getPets(planner: Planner, today: string) {
       .from(petCare)
       .where(eq(petCare.ownerId, planner.ownerId))
       .orderBy(sql`${petCare.nextOn} asc nulls last`, asc(petCare.createdAt)),
-    getShoppingList(planner),
+    db
+      .select({
+        id: petTaste.id,
+        petId: petTaste.petId,
+        name: petTaste.name,
+        verdict: petTaste.verdict,
+        note: petTaste.note,
+      })
+      .from(petTaste)
+      .where(eq(petTaste.ownerId, planner.ownerId))
+      .orderBy(asc(petTaste.name)),
+    getShoppingList(personal(planner)),
   ]);
   const toBuy = new Set(shopping.filter((i) => !i.done).map((i) => i.label.toLowerCase()));
   return {
     pets,
     cares,
+    tastes: tastes.map((t) => ({ ...t, inShoppingList: toBuy.has(t.name.toLowerCase()) })),
     // Ce qui se termine en premier remonte.
     supplies: supplies
       .map((s) => ({
@@ -64,6 +77,7 @@ export async function getPets(planner: Planner, today: string) {
 export type Pets = Awaited<ReturnType<typeof getPets>>;
 export type Pet = Pets["pets"][number];
 export type Supply = Pets["supplies"][number];
+export type Taste = Pets["tastes"][number];
 export type Care = Pets["cares"][number];
 
 /** Pour l'accueil : ce qui presse. */

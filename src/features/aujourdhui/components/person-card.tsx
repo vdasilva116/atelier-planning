@@ -41,7 +41,10 @@ export async function PersonCard({ id }: { id: string }) {
       {(day.midi || day.soir) && (
         <p className="text-ink-muted flex items-center gap-2 text-sm">
           <Icon name="meals" className="size-4" />
-          {[day.midi && `Midi : ${day.midi}`, day.soir && `Soir : ${day.soir}`]
+          {[
+            day.midi && `Midi : ${day.midi.title}${day.midi.together ? " (ensemble)" : ""}`,
+            day.soir && `Soir : ${day.soir.title}${day.soir.together ? " (ensemble)" : ""}`,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </p>

@@ -1,6 +1,6 @@
 import { date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "@/lib/db/auth-schema";
-import type { Repeat } from "./rules";
+import type { Repeat, Verdict } from "./rules";
 
 const ownerId = () =>
   text("owner_id")
@@ -59,4 +59,19 @@ export const petCare = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("pet_care_owner_idx").on(t.ownerId)],
+);
+
+/** Ce que les animaux aiment manger, ou pas. */
+export const petTaste = pgTable(
+  "pet_taste",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: ownerId(),
+    petId: petId(),
+    name: text("name").notNull(),
+    verdict: text("verdict").$type<Verdict>().notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("pet_taste_owner_idx").on(t.ownerId)],
 );

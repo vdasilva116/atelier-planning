@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { findCycle } from "@/features/cycle/access";
 import { getPlanner } from "@/features/planner/access";
 import { getSharedWithMe } from "@/features/planner/queries";
 import { KeepFresh } from "@/features/planner/components/keep-fresh";
@@ -25,8 +26,12 @@ async function Nav({ params }: { params: Promise<{ planner: string }> }) {
         current={{ slug: planner.slug, name: planner.ownerName }}
         people={people}
         canEdit={planner.canEdit}
+        hasCycle={(await findCycle(planner)) !== null}
       />
-      <KeepFresh slug={planner.slug} />
+      {/* Chez moi, les agendas de mes proches s'affichent aussi. */}
+      <KeepFresh
+        slugs={[planner.slug, ...(planner.isOwner ? people.map((p) => p.slug) : [])].join(",")}
+      />
     </>
   );
 }

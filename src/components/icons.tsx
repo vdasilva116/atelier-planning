@@ -58,6 +58,13 @@ const paths = {
   close: <path d="M6 6l12 12M18 6 6 18" />,
   left: <path d="m14 6-6 6 6 6" />,
   right: <path d="m10 6 6 6-6 6" />,
+  cycle: <path d="M12 3.5c3.6 4 6 7 6 10.2a6 6 0 0 1-12 0c0-3.2 2.4-6.2 6-10.2Z" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   star: <path d="m12 4 2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8L7 19l1.1-5.5L4 9.7 9.6 9 12 4Z" />,
 } satisfies Record<string, ReactNode>;

@@ -20,9 +20,15 @@ export type Occurrence = When & {
   /** Vrai si l'invité ne doit voir que « Occupé ». */
   busy: boolean;
   isPrivate: boolean;
+  /** Prénom, quand l'événement vient de l'agenda d'un proche. */
+  person?: string;
   /** Présent seulement si l'événement est modifiable dans l'app. */
   series: (When & { id: string; recurrence: Recurrence; until: string | null }) | null;
 };
+
+/** « Léa : Dentiste » pour un proche, « Dentiste » pour moi. */
+export const fullTitle = (o: Pick<Occurrence, "title" | "person">) =>
+  o.person ? `${o.person} : ${o.title}` : o.title;
 
 const step: Record<Exclude<Recurrence, "none" | "monthly" | "yearly">, number> = {
   daily: 1,

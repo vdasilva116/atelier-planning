@@ -3,6 +3,7 @@ import { PageLoading } from "@/components/ui";
 import { todayKey } from "@/lib/dates";
 import { Library } from "@/features/livres/components/library";
 import { getBooks } from "@/features/livres/queries";
+import { getCollectionPath } from "@/features/collections/queries";
 import { getPlanner } from "@/features/planner/access";
 
 export const metadata = { title: "Bibliothèque" };
@@ -25,6 +26,8 @@ async function Books({ params }: Props) {
       books={await getBooks(planner)}
       today={todayKey()}
       canEdit={planner.canEdit}
+      isOwner={planner.isOwner}
+      sharePath={await getCollectionPath(planner, "livres")}
     />
   );
 }

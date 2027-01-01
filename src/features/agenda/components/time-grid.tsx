@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { cx } from "@/components/ui";
 import { formatKey, toMinutes } from "@/lib/dates";
 import { colorVar } from "../colors";
-import { layoutDay, type Occurrence, onDay, timeLabel } from "../occurrences";
+import { fullTitle, layoutDay, type Occurrence, onDay, timeLabel } from "../occurrences";
 import type { Draft } from "./event-dialog";
 
 const HOUR = 48; // hauteur d'une heure, en pixels
@@ -83,7 +83,7 @@ export function TimeGrid({
                         style={tint(o)}
                         className="event-tint block w-full truncate rounded-sm px-1.5 py-0.5 text-left text-xs font-semibold"
                       >
-                        {o.title}
+                        {fullTitle(o)}
                       </button>
                     ))}
                 </div>
@@ -144,7 +144,7 @@ export function TimeGrid({
                     {o.isPrivate && !o.busy && (
                       <Icon name="lock" className="mr-1 inline size-3 align-[-1px]" />
                     )}
-                    {o.title}
+                    {fullTitle(o)}
                   </span>
                   {end - top >= 45 && (
                     <span className="text-ink-muted block">{timeLabel(o, d)}</span>

@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { Modal } from "@/components/modal";
+import { SearchInput } from "@/components/search-input";
 import { Button, Chip } from "@/components/ui";
+import { ShareCollection } from "@/features/collections/components/share-collection";
 import { formatKey, formatMonth, monthOf } from "@/lib/dates";
+import { matches } from "@/lib/search";
 import type { Screen } from "../queries";
 import type { ScreenKind, ScreenStatus } from "../schema";
 import { progressText, STATUSES } from "../validation";
@@ -20,17 +23,24 @@ export function ScreensView({
   screens,
   today,
   canEdit,
+  isOwner,
+  sharePath,
 }: {
   slug: string;
   screens: Screen[];
   today: string;
   canEdit: boolean;
+  isOwner: boolean;
+  sharePath: string | null;
 }) {
   const [view, setView] = useState<ScreenStatus | "all" | "journal">("all");
+  const [query, setQuery] = useState("");
   const [kind, setKind] = useState<ScreenKind | null>(null);
   const [open, setOpen] = useState<Screen | "new" | null>(null);
   const both = new Set(screens.map((s) => s.kind)).size > 1;
-  const list = both && kind ? screens.filter((s) => s.kind === kind) : screens;
+  const list = screens.filter(
+    (s) => (!both || !kind || s.kind === kind) && matches(query, s.title, s.year, s.maker),
+  );
   const groups = statusKeys
     .filter((s) => view === "all" || s === view)
     .map((status) => ({ status, items: list.filter((s) => s.status === status) }))
@@ -40,14 +50,18 @@ export function ScreensView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold">Films et séries</h1>
-        {canEdit && (
-          <Button type="button" onClick={() => setOpen("new")}>
-            <Icon name="plus" className="size-4" /> Ajouter
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {isOwner && <ShareCollection kind="films" path={sharePath} />}
+          {canEdit && (
+            <Button type="button" onClick={() => setOpen("new")}>
+              <Icon name="plus" className="size-4" /> Ajouter
+            </Button>
+          )}
+        </div>
       </div>
       {screens.length > 0 && (
         <div className="space-y-2">
+          <SearchInput value={query} onChange={setQuery} label="Titre, réalisateur, année…" />
           <div className="flex flex-wrap gap-2">
             <Chip active={view === "all"} onClick={() => setView("all")}>
               Tous
@@ -81,6 +95,8 @@ export function ScreensView({
         <p className="text-ink-muted text-sm">
           {canEdit ? "Ajoute un film à voir, ou le dernier que tu as vu." : "Rien pour l’instant."}
         </p>
+      ) : query.trim() && list.length === 0 ? (
+        <p className="text-ink-muted text-sm">Aucun titre ne correspond à « {query.trim()} ».</p>
       ) : view === "journal" ? (
         <Journal screens={list} onOpen={setOpen} />
       ) : (

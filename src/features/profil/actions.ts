@@ -21,6 +21,7 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     name: formData.get("name") ?? "",
     bio: formData.get("bio") ?? "",
     city: formData.get("city") ?? "",
+    sex: formData.get("sex") ?? "",
     phone: formData.get("phone") ?? "",
     website: formData.get("website") ?? "",
   });

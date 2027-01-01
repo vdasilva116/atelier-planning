@@ -3,6 +3,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -11,6 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "@/lib/db/auth-schema";
+import type { MonthChange } from "./money";
 
 export const entryKind = pgEnum("budget_entry_kind", ["expense", "income"]);
 export type EntryKind = (typeof entryKind.enumValues)[number];
@@ -95,6 +97,8 @@ export const budgetRecurring = pgTable(
     dayOfMonth: integer("day_of_month").notNull(),
     startMonth: text("start_month").notNull(),
     endMonth: text("end_month"),
+    /** Mois où la ligne est différente des autres : « 2027-01 » → ce qui change. */
+    changes: jsonb("changes").$type<Record<string, MonthChange>>().notNull().default({}),
   },
   (t) => [index("budget_recurring_account_idx").on(t.accountId)],
 );

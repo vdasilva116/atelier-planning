@@ -1,5 +1,7 @@
-import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { user } from "@/lib/db/auth-schema";
+
+export type Sex = "femme" | "homme";
 
 /**
  * Infos complémentaires du profil, une ligne par utilisateur.
@@ -15,6 +17,10 @@ export const profile = pgTable("profile", {
   city: text("city"),
   phone: text("phone"),
   website: text("website"),
+  /** null = non précisé. « femme » ouvre le suivi du cycle. Jamais montré aux autres. */
+  sex: text("sex").$type<Sex>(),
+  /** Les proches voient le suivi du cycle seulement si c'est vrai. */
+  cycleShared: boolean("cycle_shared").notNull().default(false),
   updatedAt: timestamp("updated_at")
     .notNull()
     .defaultNow()

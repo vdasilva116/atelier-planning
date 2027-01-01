@@ -2,18 +2,21 @@
 
 import { type FormEvent, useOptimistic, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
+import { ConfirmButton } from "@/components/modal";
 import { Button, cx, ErrorText, Input } from "@/components/ui";
 import { type ActionResult, useAction } from "@/lib/use-action";
-import { addShoppingItem, clearBoughtItems, shopForWeek, toggleShoppingItem } from "../actions";
+import { addShoppingItem, clearShoppingList, shopForWeek, toggleShoppingItem } from "../actions";
 import type { ShoppingItem } from "../queries";
 
 export function ShoppingList({
   slug,
+  menu,
   items,
   weekDay,
   canEdit,
 }: {
   slug: string;
+  menu: string;
   items: ShoppingItem[];
   /** Un jour de la semaine affichée, pour remplir la liste depuis ses menus. */
   weekDay: string;
@@ -34,7 +37,7 @@ export function ShoppingList({
     if (adding.pending) return;
     const label = String(new FormData(e.currentTarget).get("label"));
     adding.run(
-      () => addShoppingItem(slug, label),
+      () => addShoppingItem(slug, menu, label),
       () => form.current?.reset(),
     );
   }
@@ -42,7 +45,7 @@ export function ShoppingList({
     start(async () => {
       setToggleError(undefined);
       setDone({ id, done });
-      const result: ActionResult = await toggleShoppingItem(slug, id, done).catch(() => ({
+      const result: ActionResult = await toggleShoppingItem(slug, menu, id, done).catch(() => ({
         error: "Impossible d’enregistrer. Vérifie ta connexion.",
       }));
       if (result.error) setToggleError(result.error);
@@ -70,7 +73,7 @@ export function ShoppingList({
             variant="secondary"
             className="w-full"
             loading={filling.pending}
-            onClick={() => filling.run(() => shopForWeek(slug, weekDay))}
+            onClick={() => filling.run(() => shopForWeek(slug, menu, weekDay))}
           >
             Remplir depuis les menus
           </Button>
@@ -100,15 +103,28 @@ export function ShoppingList({
       ) : (
         <p className="text-ink-muted text-sm">La liste est vide.</p>
       )}
-      {canEdit && list.some((i) => i.done) && (
-        <Button
-          type="button"
-          variant="ghost"
-          loading={clearing.pending}
-          onClick={() => clearing.run(() => clearBoughtItems(slug))}
-        >
-          Retirer ce qui est coché
-        </Button>
+      {canEdit && list.length > 0 && (
+        <div className="-ml-3 flex flex-wrap">
+          {list.some((i) => i.done) && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="px-3!"
+              disabled={clearing.pending}
+              onClick={() => clearing.run(() => clearShoppingList(slug, menu, "done"))}
+            >
+              Retirer ce qui est coché
+            </Button>
+          )}
+          <ConfirmButton
+            className="px-3!"
+            confirm="Vider toute la liste ?"
+            loading={clearing.pending}
+            onConfirm={() => clearing.run(() => clearShoppingList(slug, menu, "all"))}
+          >
+            Tout vider
+          </ConfirmButton>
+        </div>
       )}
     </div>
   );

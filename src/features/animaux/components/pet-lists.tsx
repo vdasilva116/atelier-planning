@@ -4,8 +4,8 @@ import { Icon } from "@/components/icons";
 import { Button, cx, ErrorText } from "@/components/ui";
 import { formatKey, relativeDay } from "@/lib/dates";
 import { useAction } from "@/lib/use-action";
-import { doCare, restockSupply, shopForSupply } from "../actions";
-import type { Care, Pet, Supply } from "../queries";
+import { doCare, restockSupply, shopForSupply, shopForTaste } from "../actions";
+import type { Care, Pet, Supply, Taste } from "../queries";
 import { LOW_DAYS, REPEATS } from "../rules";
 
 /** Nom de l'animal concerné, inutile s'il n'y en a qu'un. */
@@ -130,6 +130,40 @@ export function CareRow({
             onClick={() => run(() => doCare(slug, c.id))}
           >
             Fait
+          </Button>
+        )}
+      </div>
+      <ErrorText>{error}</ErrorText>
+    </li>
+  );
+}
+
+export function TasteRow({ slug, pets, taste: t, canEdit, onEdit }: Row & { taste: Taste }) {
+  const { pending, error, run } = useAction();
+  const about = [petName(pets, t.petId), t.note].filter(Boolean).join(" · ");
+  return (
+    <li className="py-2">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          disabled={!onEdit}
+          onClick={onEdit}
+          className="min-w-0 flex-1 text-left enabled:cursor-pointer"
+        >
+          <span className="block text-sm font-semibold break-words">{t.name}</span>
+          {about && <span className="text-ink-muted block text-xs break-words">{about}</span>}
+        </button>
+        {canEdit && t.verdict !== "no" && (
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-9 shrink-0 px-3"
+            loading={pending}
+            disabled={t.inShoppingList}
+            aria-label={`${t.name} : ${t.inShoppingList ? "dans les courses" : "mettre aux courses"}`}
+            onClick={() => run(() => shopForTaste(slug, t.id))}
+          >
+            {t.inShoppingList ? "Dans les courses" : "Aux courses"}
           </Button>
         )}
       </div>

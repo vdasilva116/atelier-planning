@@ -34,6 +34,14 @@ export const recurringInput = line.extend({
   startMonth: monthKey,
 });
 
+/** Ligne fixe changée pour un mois, ou à partir d'un mois. */
+export const fixedInput = recurringInput.pick({
+  label: true,
+  amountCents: true,
+  categoryId: true,
+  dayOfMonth: true,
+});
+
 export const categoryInput = z.object({
   name: requiredText(40, "Donne un nom à la catégorie"),
   limitCents: z

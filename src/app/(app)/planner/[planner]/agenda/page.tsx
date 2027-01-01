@@ -2,7 +2,13 @@ import { Suspense } from "react";
 import { PageLoading } from "@/components/ui";
 import { isDateKey, toKey, toTime } from "@/lib/dates";
 import { getPlanner } from "@/features/planner/access";
-import { getCalendars, getOccurrences } from "@/features/agenda/queries";
+import {
+  getCalendars,
+  getOccurrences,
+  getPeople,
+  getPeopleOccurrences,
+} from "@/features/agenda/queries";
+import { sortOccurrences } from "@/features/agenda/occurrences";
 import { toMode, visibleRange } from "@/features/agenda/range";
 import { AgendaView } from "@/features/agenda/components/agenda-view";
 
@@ -27,9 +33,11 @@ async function Agenda({ params, searchParams }: Props) {
   const asked = typeof query.date === "string" ? query.date : "";
   const date = isDateKey(asked) && asked > "1971" && asked < "2199" ? asked : today;
   const [from, to] = visibleRange(mode, date);
-  const [occurrences, calendars] = await Promise.all([
+  const [own, calendars, people, theirs] = await Promise.all([
     getOccurrences(planner, from, to),
     getCalendars(planner),
+    planner.isOwner ? getPeople() : [],
+    planner.isOwner ? getPeopleOccurrences(from, to) : [],
   ]);
   return (
     <AgendaView
@@ -38,8 +46,9 @@ async function Agenda({ params, searchParams }: Props) {
       date={date}
       today={today}
       now={toTime(now)}
-      occurrences={occurrences}
+      occurrences={sortOccurrences([...own, ...theirs])}
       calendars={calendars}
+      people={people}
       canEdit={planner.canEdit}
       isOwner={planner.isOwner}
     />

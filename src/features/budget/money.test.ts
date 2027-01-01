@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fixedLines, formatCents, parseCents, summarize } from "./money";
+import { fixedLines, formatCents, parseCents, skippedLines, summarize } from "./money";
 
 const rent = {
   id: "1",
@@ -34,6 +34,25 @@ describe("charges fixes", () => {
     expect(fixedLines([rent], "2026-12")).toEqual([]);
     expect(fixedLines([rent], "2027-02")[0].date).toBe("2027-02-28");
     expect(fixedLines([rent], "2027-03")).toEqual([]);
+  });
+  it("se modifient ou se mettent de côté pour un seul mois", () => {
+    const row = {
+      ...rent,
+      endMonth: null,
+      changes: {
+        "2027-02": { label: "Loyer + charges", amountCents: 65000, dayOfMonth: 5 },
+        "2027-03": { skipped: true as const },
+      },
+    };
+    expect(fixedLines([row], "2027-02")[0]).toMatchObject({
+      label: "Loyer + charges",
+      amountCents: 65000,
+      date: "2027-02-05",
+      changed: true,
+    });
+    expect(fixedLines([row], "2027-03")).toEqual([]);
+    expect(skippedLines([row], "2027-03")).toHaveLength(1);
+    expect(fixedLines([row], "2027-04")[0]).toMatchObject({ amountCents: 60000, changed: false });
   });
   it("comptent dans le total du mois", () => {
     const [line] = fixedLines([rent], "2027-01");

@@ -3,11 +3,16 @@
 import { type FormEvent, useOptimistic, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import { ConfirmButton, Modal } from "@/components/modal";
+import { SearchInput } from "@/components/search-input";
 import { Badge, Button, CheckRow, cx, ErrorText, Field, Input } from "@/components/ui";
 import { relativeDay } from "@/lib/dates";
+import { matches } from "@/lib/search";
 import { type ActionResult, useAction } from "@/lib/use-action";
 import { clearDoneTasks, deleteTask, saveTask, toggleTask } from "../actions";
 import type { TaskItem } from "../queries";
+
+/** À partir de ce nombre de tâches, on propose une recherche. */
+const LONG = 8;
 
 export function TaskList({
   slug,
@@ -26,6 +31,7 @@ export function TaskList({
   compact?: boolean;
 }) {
   const [editing, setEditing] = useState<TaskItem | null>(null);
+  const [query, setQuery] = useState("");
   const [error, setError] = useState<string>();
   const [, start] = useTransition();
   // La case se coche tout de suite, sans attendre le serveur.
@@ -82,25 +88,31 @@ export function TaskList({
     </li>
   );
 
-  const todo = list.filter((t) => !t.done);
-  const done = list.filter((t) => t.done);
+  const searchable = !compact && tasks.length >= LONG;
+  const found = searchable ? list.filter((t) => matches(query, t.title, t.from)) : list;
+  const searching = searchable && query.trim() !== "";
+  const todo = found.filter((t) => !t.done);
+  const done = found.filter((t) => t.done);
 
   return (
     <div className="space-y-4">
       {canEdit && <QuickAdd slug={slug} compact={compact} isOwner={isOwner} />}
+      {searchable && <SearchInput value={query} onChange={setQuery} label="Chercher une tâche" />}
       <ErrorText>{error}</ErrorText>
       {todo.length ? (
         <ul className="divide-line divide-y">{todo.map(row)}</ul>
       ) : (
-        <p className="text-ink-muted text-sm">Rien à faire pour l’instant.</p>
+        <p className="text-ink-muted text-sm">
+          {searching ? "Aucune tâche à faire ne correspond." : "Rien à faire pour l’instant."}
+        </p>
       )}
       {!compact && done.length > 0 && (
-        <details>
+        <details open={searching || undefined}>
           <summary className="text-ink-muted cursor-pointer text-sm">
             Dernières terminées ({done.length})
           </summary>
           <ul className="divide-line mt-2 divide-y">{done.map(row)}</ul>
-          {canEdit && (
+          {canEdit && !searching && (
             <ConfirmButton
               loading={clearing.pending}
               onConfirm={() => clearing.run(() => clearDoneTasks(slug))}

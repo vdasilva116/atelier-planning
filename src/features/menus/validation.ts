@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { dateKey, requiredText } from "@/lib/validation";
+import { dateKey, id, requiredText } from "@/lib/validation";
+
+/** « perso », ou l'identifiant d'un menu commun. */
+export const menuRef = z.union([z.literal("perso"), id]);
 
 export const mealInput = z.object({
   date: dateKey,

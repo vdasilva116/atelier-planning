@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/use-action";
 import { db } from "@/lib/db";
@@ -9,6 +9,7 @@ import { id, monthKey, requiredText } from "@/lib/validation";
 import { requireUser } from "@/lib/session";
 import { refreshPlanner } from "@/features/planner/access";
 import { type BudgetAccess, createJointAccount, editBudget } from "./access";
+import type { MonthChange } from "./money";
 import { getContacts } from "./queries";
 import {
   budgetAccount,
@@ -17,7 +18,7 @@ import {
   budgetEntry,
   budgetRecurring,
 } from "./schema";
-import { categoryInput, entryInput, recurringInput } from "./validation";
+import { categoryInput, entryInput, fixedInput, recurringInput } from "./validation";
 
 async function ownsCategory(budget: BudgetAccess, categoryId: string | null) {
   if (!categoryId) return true;
@@ -71,17 +72,110 @@ export async function addRecurring(slug: string, ref: string, input: unknown) {
   });
 }
 
+const recurringOf = (budget: BudgetAccess, lineId: string) =>
+  and(
+    eq(budgetRecurring.id, lineId),
+    eq(budgetRecurring.accountId, budget.id),
+    budget.seesPrivate || budget.joint ? undefined : eq(budgetRecurring.isPrivate, false),
+  );
+
+/** Ligne fixe qui existe bien ce mois-là. */
+async function findRecurring(budget: BudgetAccess, lineId: string, month: string) {
+  const [row] = await db.select().from(budgetRecurring).where(recurringOf(budget, lineId));
+  return row && row.startMonth <= month && (!row.endMonth || month <= row.endMonth) ? row : null;
+}
+const NO_LINE = { error: "Ligne introuvable" };
+const lineInMonth = { lineId: id, month: monthKey };
+
+const withChange = (month: string, change: MonthChange) =>
+  sql`${budgetRecurring.changes} || ${JSON.stringify({ [month]: change })}::jsonb`;
+
+/** Modifie une ligne fixe pour un seul mois, ou pour ce mois et tous les suivants. */
+export async function changeRecurring(
+  slug: string,
+  ref: string,
+  lineId: string,
+  month: string,
+  scope: "month" | "following",
+  input: unknown,
+) {
+  const schema = z.object({
+    ...lineInMonth,
+    scope: z.enum(["month", "following"]),
+    data: fixedInput,
+  });
+  return editBudget(
+    slug,
+    ref,
+    schema,
+    { lineId, month, scope, data: input },
+    async (budget, parsed) => {
+      const row = await findRecurring(budget, parsed.lineId, parsed.month);
+      if (!row) return NO_LINE;
+      const where = recurringOf(budget, row.id);
+      const { categoryId, ...change } = parsed.data;
+      if (parsed.scope === "month") {
+        await db
+          .update(budgetRecurring)
+          .set({ changes: withChange(parsed.month, change) })
+          .where(where);
+        return;
+      }
+      if (!(await ownsCategory(budget, categoryId))) return { error: "Catégorie introuvable" };
+      // Les mois d'après gardent leurs propres exceptions, les mois d'avant leur historique.
+      const split = (keep: (m: string) => boolean) =>
+        Object.fromEntries(Object.entries(row.changes).filter(([m]) => keep(m)));
+      const later = split((m) => m > parsed.month);
+      const next = { ...change, categoryId, changes: later };
+      if (parsed.month === row.startMonth) {
+        await db.update(budgetRecurring).set(next).where(where);
+        return;
+      }
+      await db.transaction(async (tx) => {
+        await tx
+          .update(budgetRecurring)
+          .set({
+            endMonth: addMonths(parsed.month, -1),
+            changes: split((m) => m < parsed.month),
+          })
+          .where(where);
+        const { accountId, kind, isPrivate, endMonth } = row;
+        await tx
+          .insert(budgetRecurring)
+          .values({ accountId, kind, isPrivate, endMonth, ...next, startMonth: parsed.month });
+      });
+    },
+  );
+}
+
+/** Ne pas compter une ligne fixe ce mois-ci, ou la remettre comme d'habitude. */
+export async function skipRecurring(
+  slug: string,
+  ref: string,
+  lineId: string,
+  month: string,
+  skipped: boolean,
+) {
+  const schema = z.object({ ...lineInMonth, skipped: z.boolean() });
+  return editBudget(slug, ref, schema, { lineId, month, skipped }, async (budget, data) => {
+    if (!(await findRecurring(budget, data.lineId, data.month))) return NO_LINE;
+    await db
+      .update(budgetRecurring)
+      .set({
+        changes: data.skipped
+          ? withChange(data.month, { skipped: true })
+          : sql`${budgetRecurring.changes} - ${data.month}::text`,
+      })
+      .where(recurringOf(budget, data.lineId));
+  });
+}
+
 /** Arrête une ligne fixe à partir d'un mois. Les mois d'avant gardent leur historique. */
 export async function stopRecurring(slug: string, ref: string, lineId: string, month: string) {
-  const schema = z.object({ lineId: id, month: monthKey });
-  return editBudget(slug, ref, schema, { lineId, month }, async (budget, data) => {
-    const where = and(
-      eq(budgetRecurring.id, data.lineId),
-      eq(budgetRecurring.accountId, budget.id),
-      budget.seesPrivate || budget.joint ? undefined : eq(budgetRecurring.isPrivate, false),
-    );
-    const [row] = await db.select().from(budgetRecurring).where(where);
-    if (!row) return { error: "Ligne introuvable" };
+  return editBudget(slug, ref, z.object(lineInMonth), { lineId, month }, async (budget, data) => {
+    const row = await findRecurring(budget, data.lineId, data.month);
+    if (!row) return NO_LINE;
+    const where = recurringOf(budget, row.id);
     if (data.month <= row.startMonth) await db.delete(budgetRecurring).where(where);
     else {
       await db

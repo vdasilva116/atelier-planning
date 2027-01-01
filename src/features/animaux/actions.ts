@@ -8,8 +8,8 @@ import { id } from "@/lib/validation";
 import { shoppingItem } from "@/features/menus/schema";
 import { editPlanner } from "@/features/planner/access";
 import { nextCare, restart, shoppingLabel } from "./rules";
-import { pet, petCare, petSupply } from "./schema";
-import { careInput, petInput, supplyInput } from "./validation";
+import { pet, petCare, petSupply, petTaste } from "./schema";
+import { careInput, petInput, supplyInput, tasteInput } from "./validation";
 
 const UNKNOWN_PET = { error: "Cet animal n’existe plus." };
 
@@ -27,6 +27,8 @@ const ownSupply = (ownerId: string, supplyId: string) =>
   and(eq(petSupply.id, supplyId), eq(petSupply.ownerId, ownerId));
 const ownCare = (ownerId: string, careId: string) =>
   and(eq(petCare.id, careId), eq(petCare.ownerId, ownerId));
+const ownTaste = (ownerId: string, tasteId: string) =>
+  and(eq(petTaste.id, tasteId), eq(petTaste.ownerId, ownerId));
 /** Article encore à acheter, sans tenir compte des majuscules. */
 const toBuy = (ownerId: string, label: string) =>
   and(
@@ -34,6 +36,12 @@ const toBuy = (ownerId: string, label: string) =>
     eq(shoppingItem.done, false),
     eq(sql`lower(${shoppingItem.label})`, label.toLowerCase()),
   );
+
+/** Ajoute à la liste perso, sauf si l'article y est déjà. */
+async function addToShopping(ownerId: string, label: string) {
+  if ((await db.$count(shoppingItem, toBuy(ownerId, label))) > 0) return;
+  await db.insert(shoppingItem).values({ ownerId, label });
+}
 
 export async function savePet(slug: string, petId: string | null, input: unknown) {
   const schema = z.object({ petId: id.nullable(), data: petInput });
@@ -92,13 +100,32 @@ export async function restockSupply(slug: string, supplyId: string) {
 export async function shopForSupply(slug: string, supplyId: string) {
   return editPlanner(slug, id, supplyId, async ({ ownerId }, valid) => {
     const [supply] = await db.select().from(petSupply).where(ownSupply(ownerId, valid));
-    if (!supply) return;
-    const label = shoppingLabel(supply);
-    const already = await db
-      .select({ id: shoppingItem.id })
-      .from(shoppingItem)
-      .where(toBuy(ownerId, label));
-    if (already.length === 0) await db.insert(shoppingItem).values({ ownerId, label });
+    if (supply) await addToShopping(ownerId, shoppingLabel(supply));
+  });
+}
+
+export async function saveTaste(slug: string, tasteId: string | null, input: unknown) {
+  const schema = z.object({ tasteId: id.nullable(), data: tasteInput });
+  return editPlanner(slug, schema, { tasteId, data: input }, async ({ ownerId }, parsed) => {
+    if (!(await isPetOf(ownerId, parsed.data.petId))) return UNKNOWN_PET;
+    if (parsed.tasteId) {
+      await db.update(petTaste).set(parsed.data).where(ownTaste(ownerId, parsed.tasteId));
+    } else {
+      await db.insert(petTaste).values({ ownerId, ...parsed.data });
+    }
+  });
+}
+
+export async function deleteTaste(slug: string, tasteId: string) {
+  return editPlanner(slug, id, tasteId, async ({ ownerId }, valid) => {
+    await db.delete(petTaste).where(ownTaste(ownerId, valid));
+  });
+}
+
+export async function shopForTaste(slug: string, tasteId: string) {
+  return editPlanner(slug, id, tasteId, async ({ ownerId }, valid) => {
+    const [taste] = await db.select().from(petTaste).where(ownTaste(ownerId, valid));
+    if (taste) await addToShopping(ownerId, taste.name);
   });
 }
 

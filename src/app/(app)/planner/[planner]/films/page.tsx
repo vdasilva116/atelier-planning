@@ -3,6 +3,7 @@ import { PageLoading } from "@/components/ui";
 import { todayKey } from "@/lib/dates";
 import { ScreensView } from "@/features/films/components/screens-view";
 import { getScreens } from "@/features/films/queries";
+import { getCollectionPath } from "@/features/collections/queries";
 import { getPlanner } from "@/features/planner/access";
 
 export const metadata = { title: "Films et séries" };
@@ -25,6 +26,8 @@ async function Screens({ params }: Props) {
       screens={await getScreens(planner)}
       today={todayKey()}
       canEdit={planner.canEdit}
+      isOwner={planner.isOwner}
+      sharePath={await getCollectionPath(planner, "films")}
     />
   );
 }

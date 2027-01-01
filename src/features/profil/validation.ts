@@ -13,6 +13,7 @@ export const profileInput = z.object({
   name: z.string().trim().min(1, "Le nom est obligatoire").max(80, "80 caractères maximum"),
   bio: optionalText(500),
   city: optionalText(80),
+  sex: z.enum(["", "femme", "homme"], "Choix invalide").transform((v) => v || null),
   phone: optionalText(30).refine(
     (v) => v === null || /^[+\d][\d\s.-]{5,}$/.test(v),
     "Numéro de téléphone invalide",

@@ -7,11 +7,14 @@ import { syncStale } from "@/features/agenda/actions";
 /**
  * Garde le planner à jour : agendas iCal à l'ouverture, puis données relues
  * quand on revient sur l'app (l'autre a pu changer quelque chose entre-temps).
+ * slugs : les planners à garder à jour, séparés par des virgules.
  */
-export function KeepFresh({ slug }: { slug: string }) {
+export function KeepFresh({ slugs }: { slugs: string }) {
   const router = useRouter();
   useEffect(() => {
-    const sync = () => void syncStale(slug).catch(() => {});
+    const sync = () => {
+      for (const slug of slugs.split(",")) syncStale(slug).catch(() => {});
+    };
     sync();
     let last = Date.now();
     const onVisible = () => {
@@ -22,6 +25,6 @@ export function KeepFresh({ slug }: { slug: string }) {
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [slug, router]);
+  }, [slugs, router]);
   return null;
 }
